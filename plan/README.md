@@ -1,6 +1,6 @@
 # Implementation plan
 
-Derived from the Go Agent Harness architecture design document v1.11 (27 Dec 2026). Plan date: 28 Dec 2026.
+Derived from the Go Agent Harness architecture design document v1.11 ([`docs/go-agent-harness-design-v1.11.typ`](../docs/go-agent-harness-design-v1.11.typ), 27 Dec 2026). Plan date: 28 Dec 2026.
 
 ## Contents
 
