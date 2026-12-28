@@ -6,9 +6,21 @@
 // The wire format is intentionally the smallest thing that lets us prove the
 // tool path end-to-end:
 //
-//	request:  {"id": "...", "method": "tools/call", "name": "...", "input": {...}}
-//	response: {"id": "...", "result": <any>}   or
+//	hello:    {"method": "hello", "token": "<exec-token>"}
+//	          {"result": "ok"}   or
+//	          {"error":  "bad token"}
+//
+//	list:     {"id": "...", "method": "tools/list"}
+//	          {"id": "...", "result": [{"name":...,"description":...,"inputSchema":...}, ...]}
+//
+//	call:     {"id": "...", "method": "tools/call", "name": "...", "input": {...}}
+//	          {"id": "...", "result": <any>}   or
 //	          {"id": "...", "error":  "<msg>"}
+//
+// hello is optional: with no token configured (see RequireToken) the first
+// line is treated as any other request and no auth check runs. This keeps
+// existing tests — which don't yet exercise the shim's hello handshake —
+// working untouched.
 //
 // When internal/mcpshim lands, the fake will keep speaking this to the shim,
 // which will keep speaking it to shimstub in tests.
@@ -29,6 +41,15 @@ import (
 // Handler is the test-written callback invoked for a single tool call.
 type Handler func(input map[string]any) (any, error)
 
+// ToolDescriptor is what Shim returns from tools/list. Mirrors the
+// fields the MCP SDK's Tool type carries that are relevant to a client
+// discovering what's available.
+type ToolDescriptor struct {
+	Name        string         `json:"name"`
+	Description string         `json:"description,omitempty"`
+	InputSchema map[string]any `json:"inputSchema,omitempty"`
+}
+
 // Call records a single invocation so tests can assert against it.
 type Call struct {
 	Name  string
@@ -48,6 +69,9 @@ type Shim struct {
 
 	mu    sync.Mutex
 	calls []Call
+	tools []ToolDescriptor
+	token string     // empty = no hello required
+	conns []net.Conn // accepted connections, closed on Close
 }
 
 // Start listens on a fresh unix socket under a short-named temp dir and
@@ -81,6 +105,23 @@ func (s *Shim) Register(name string, h Handler) {
 	s.handlers.Store(name, h)
 }
 
+// SetTools replaces the tool catalog returned from tools/list. Safe to
+// call before or after Start.
+func (s *Shim) SetTools(tools []ToolDescriptor) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.tools = append(s.tools[:0], tools...)
+}
+
+// RequireToken configures the stub to reject any connection whose
+// first line is not {"method":"hello","token":"<expected>"}. An empty
+// expected value disables the check (the default).
+func (s *Shim) RequireToken(expected string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.token = expected
+}
+
 // Calls returns a snapshot of every tool call the shim has observed, in
 // invocation order.
 func (s *Shim) Calls() []Call {
@@ -91,12 +132,19 @@ func (s *Shim) Calls() []Call {
 	return out
 }
 
-// Close stops the listener and removes the socket's parent dir. Safe to call
-// more than once.
+// Close stops the listener, severs every accepted connection, and
+// removes the socket's parent dir. Safe to call more than once.
 func (s *Shim) Close() {
 	if s.ln != nil {
 		_ = s.ln.Close()
 		s.ln = nil
+	}
+	s.mu.Lock()
+	conns := s.conns
+	s.conns = nil
+	s.mu.Unlock()
+	for _, c := range conns {
+		_ = c.Close()
 	}
 	if s.dir != "" {
 		_ = os.RemoveAll(s.dir)
@@ -114,6 +162,9 @@ func (s *Shim) serve() {
 			s.tb.Logf("shimstub: accept: %v", err)
 			return
 		}
+		s.mu.Lock()
+		s.conns = append(s.conns, c)
+		s.mu.Unlock()
 		go s.handle(c)
 	}
 }
@@ -122,6 +173,12 @@ func (s *Shim) handle(c net.Conn) {
 	defer c.Close()
 	r := bufio.NewReader(c)
 	w := bufio.NewWriter(c)
+
+	s.mu.Lock()
+	expectedToken := s.token
+	s.mu.Unlock()
+
+	authed := expectedToken == ""
 	for {
 		line, err := r.ReadBytes('\n')
 		if err != nil {
@@ -135,12 +192,31 @@ func (s *Shim) handle(c net.Conn) {
 			Method string         `json:"method"`
 			Name   string         `json:"name"`
 			Input  map[string]any `json:"input"`
+			Token  string         `json:"token"`
 		}
 		if err := json.Unmarshal(line, &req); err != nil {
 			s.writeErr(w, "", "malformed request: "+err.Error())
 			continue
 		}
+		if req.Method == "hello" {
+			if expectedToken != "" && req.Token != expectedToken {
+				s.writeErr(w, "", "bad token")
+				return
+			}
+			authed = true
+			s.writeResult(w, "", "ok")
+			continue
+		}
+		if !authed {
+			s.writeErr(w, req.ID, "unauthorized: hello first")
+			return
+		}
 		switch req.Method {
+		case "tools/list":
+			s.mu.Lock()
+			tools := append([]ToolDescriptor(nil), s.tools...)
+			s.mu.Unlock()
+			s.writeResult(w, req.ID, tools)
 		case "tools/call":
 			s.mu.Lock()
 			s.calls = append(s.calls, Call{Name: req.Name, Input: req.Input})
