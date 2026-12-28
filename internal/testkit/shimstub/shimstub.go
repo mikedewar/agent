@@ -43,7 +43,7 @@ type Shim struct {
 
 	tb       testing.TB
 	ln       net.Listener
-	dir      string // short-named parent of the socket; cleaned up on Close.
+	dir      string   // short-named parent of the socket; cleaned up on Close.
 	handlers sync.Map // name -> Handler
 
 	mu    sync.Mutex
