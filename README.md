@@ -12,27 +12,12 @@ A lightweight, headless, event-driven agent runtime written in Go. It runs many 
 - Lets agents schedule one-off and recurring future messages for themselves.
 - Provides an administrative web UI for queues, sessions, schedules and quota state, plus a multi-pane Rex workspace for chat and inspection.
 
-## Design principles
+## Core principles
 
-### Core principles
-- **Everything important is observable.** Every stream, consumer, session, schedule and quota state can be inspected, and every administrative action is audited.
-
-### Event driven
-- **NATS JetStream is the backbone.** Services communicate only by publishing and consuming messages. They never call each other directly.
-- **Sessions are independent actors.** Each session has exactly two durable streams: an *inbox* (work waiting to be done) and an *execution journal* (the authoritative record of what happened). Within a session, messages are processed one at a time in order. Different sessions run in parallel.
-- **At-least-once delivery with idempotency.** Every message has a stable ID. A message is acknowledged only after its outcome has been durably committed.
-- **No central orchestrator or quota manager.** Each service handles the errors it actually receives. When a service hits the shared Claude usage limit, it pauses only its own consumer, keeps its message, and retries after the reset time. It sends no control messages to other services.
-
-### Router
-- **The router is not an agent.** It makes one bounded decision per message: *route* to an existing session, *create* a new one, or *clarify* with the user.
-- Deterministic cases are handled first: explicit references, and a session the user has manually *pinned*. Ambiguous cases use a Claude structured-output call that is validated against a schema. When the router is unsure, it asks for clarification instead of guessing.
-- There is one destination per message and no automatic broadcast. If the router runs out of quota, it stops consuming ingress and new messages queue safely, while sessions keep working through their own inboxes.
-
-### World model
-- **Each session owns a formal world model:** an RDF graph serialised as Turtle and stored in SQLite as the authoritative, revisioned record of what the session knows.
-- **SHACL shapes constrain it.** Every fact carries provenance, confidence, epistemic status (user-asserted, tool-observed, hypothesis, superseded …) and timezone-aware timestamps.
-- During a turn, Claude proposes updates through an `update_world_model` tool. The Go runtime parses and SHACL-validates each candidate and commits it atomically at the end of the turn. An invalid model never replaces the last valid one.
-- A compact summary of the relevant facts is included in the context for each turn. The model can be browsed read-only from a Rex pane.
+- **Event driven.** Components coordinate only by exchanging durable messages, never by calling each other directly, and there is no central orchestrator. Each session is an independent actor that processes its own queue of work in order and keeps an append-only record of what it did. Work is acknowledged only after its outcome is safely stored, so nothing is lost or done twice when something fails. Each component handles the failures it actually sees on its own.
+- **Routing, not reasoning.** The router makes one bounded decision per message: deliver it to an existing session, create a new session, or ask the user to clarify. It never guesses or broadcasts, and the user can pin a session to skip the routing decision.
+- **Formal, validated world model.** Each session keeps an authoritative, versioned model of what it knows. Every fact records its source, confidence and status, and constraints are enforced on every update. Changes are validated and committed atomically at the end of each turn, so an invalid model never replaces a valid one.
+- **Everything important is observable.** Every queue, session, schedule and usage-limit state can be inspected, and every administrative action is audited.
 
 ## Architecture at a glance
 
