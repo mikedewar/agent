@@ -2,6 +2,12 @@
 
 Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.3, §2.7.
 
+## Where the work happens
+
+See [development-environment.md](development-environment.md).
+
+**Pi agent only.** Quota tests use the fake `claude`; at most one deliberate real-CLI check.
+
 ## Scope
 
 - `internal/quota` local state machine used by the router and each session; wait until reset + 60 s (with jitter, and backoff when the reset time is unknown); probe call; single user notification (deduplicated per incident); lifecycle observations only.

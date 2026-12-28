@@ -2,6 +2,14 @@
 
 Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.9.
 
+## Where the work happens
+
+See [development-environment.md](development-environment.md).
+
+**Pi agent:** all pane programs, the ontology Bubble Tea model and its unit tests, `agent inspect`, the workspace launcher and `init.lua` snippet (source and lint only), and `darwin/arm64` builds. Run each pane in a Linux terminal against the dev API to check behaviour.
+
+**Handover to local agent:** run `agent workspace up` in Rex, verify the fixed layout, resize/collapse keybindings and layout restore after Rex restarts, and check pane rendering, especially the ontology pane. Report with `rex capture` output or screenshots.
+
 ## Scope
 
 - `agent sessions`, `agent timeline`, `agent ontology` (Bubble Tea), `agent inspect`, `agent workspace up|save`, `init.lua` keybindings, layout persistence.

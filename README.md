@@ -38,6 +38,7 @@ A lightweight, headless, event-driven agent runtime written in Go. It runs many 
 The plan is split into an overview, an architecture document and one file per delivery phase:
 
 - [Plan overview, decisions and risks](plan/README.md)
+- [Development environment and handover](plan/development-environment.md): the backend and its coding agent live on the Pi; only the Rex integration needs the local Mac
 - [Architecture & component designs](plan/architecture.md)
 - Phases [0](plan/phase-00-foundations-and-spikes.md) · [1](plan/phase-01-single-session-runtime.md) · [2](plan/phase-02-world-model-rdf-shacl.md) · [3](plan/phase-03-nats-and-multiple-sessions.md) · [4](plan/phase-04-router.md) · [5](plan/phase-05-client-api-and-rex-slice.md) · [6](plan/phase-06-quota-handling.md) · [7](plan/phase-07-scheduler.md) · [8](plan/phase-08-admin-web-app.md) · [9](plan/phase-09-full-rex-workspace.md) · [10](plan/phase-10-hardening-and-deployment.md)
 

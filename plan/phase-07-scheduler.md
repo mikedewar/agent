@@ -2,6 +2,12 @@
 
 Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.8.
 
+## Where the work happens
+
+See [development-environment.md](development-environment.md).
+
+**Pi agent only.**
+
 ## Scope
 
 - Service, persistence, cron with TZ, occurrences, missed-run skip, dedup IDs, the four agent tools, cross-session permission.

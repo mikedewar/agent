@@ -2,6 +2,12 @@
 
 Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.5.
 
+## Where the work happens
+
+See [development-environment.md](development-environment.md).
+
+**Pi agent only.**
+
 ## Scope
 
 - Turtle parse/serialise, `agent:` vocabulary and base shapes, SHACL subset validator, `get_world_model` / `update_world_model` tools, staged commit at turn end, revision history, context summariser, crash reconciliation.

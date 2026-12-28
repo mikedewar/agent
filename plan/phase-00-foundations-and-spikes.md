@@ -2,6 +2,14 @@
 
 Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.1, §2.2, §2.6.
 
+## Where the work happens
+
+See [development-environment.md](development-environment.md).
+
+**Pi agent:** repo scaffold, CI, testkit, spikes S1 (Claude Code CLI on the Pi, which is the runtime's real target), S2, S3 (measure stream overhead on the Pi itself), S5.
+
+**Handover to local agent:** spike S4 (Rex capabilities). Open the `needs-local-device` issue at the start of the phase so the results are ready for the Phase 5 and 9 design; the S4 results decide how panes are collapsed and restored.
+
 ## Scope
 
 - **S1 Claude Code CLI:** confirm the flags for headless `-p`, stream-json event shapes, `--mcp-config`/`--strict-mcp-config`, disabling native tools, structured JSON output for the router, the quota/usage-limit error text and exit code, whether a reset time is reported, and headless auth on Raspberry Pi OS (arm64). Record the results in `internal/claudecode/VERSIONS.md` with captured fixtures.

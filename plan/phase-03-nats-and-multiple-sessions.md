@@ -2,6 +2,12 @@
 
 Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.3, §2.6.
 
+## Where the work happens
+
+See [development-environment.md](development-environment.md).
+
+**Pi agent only.** Run nats-server for dev on its own port and data directory.
+
 ## Scope
 
 - Stream/consumer provisioning, ingress → inbox (temporary direct mapping), worker hosting N actors, dedup tables, outbox, session create/delete handling, acknowledgement rule end to end.

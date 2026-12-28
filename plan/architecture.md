@@ -78,6 +78,8 @@ Every publish sets `Nats-Msg-Id = stable message ID` (broker dedup window), and 
 
 Bearer token per client, rate limits, server-side validation. No NATS, files or DB exposure.
 
+The client is plain Go, built and unit-tested on the Pi and cross-compiled for `darwin/arm64`. Only checks that need the Rex app are handed to the local agent (see [development-environment.md](development-environment.md)).
+
 **Client panes, built on Rex primitives (D5):**
 | Pane | Program | Kind |
 |---|---|---|

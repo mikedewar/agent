@@ -2,6 +2,12 @@
 
 Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.10.
 
+## Where the work happens
+
+See [development-environment.md](development-environment.md).
+
+**Pi agent only.** Test the admin UI from the Pi with HTTP-level tests; a browser check over the tailnet is optional and can be done by the user.
+
 ## Scope
 
 - All pages and actions in §2.10, audit, auth.

@@ -5,6 +5,7 @@ Derived from the Go Agent Harness architecture design document v1.11 (27 Dec 202
 ## Contents
 
 - [Decisions, assumptions and repository layout](#0-decisions-taken-in-addition-to--instead-of-v111) (this page)
+- [Development environment, deployment targets and handover](development-environment.md) — **read first**: the backend runs on a remote Raspberry Pi where the coding agent works; only the Rex integration runs on the local Mac
 - [Architecture & component designs](architecture.md)
 - Phased delivery (below)
 - [Risks and open items](#4-risks-and-open-items) (this page)
@@ -38,6 +39,7 @@ Each phase ends with its listed tests green. "Fake claude" = `testkit/fakeclaude
 | D5 | Rex workspace | **Use Rex's native features** (sessions, splits with ratios, zoom, resize, Lua keybindings in `init.lua`, server-persistent sessions) for the panel system. Panes run plain Go programs. **Bubble Tea is used only for the ontology pane.** | Other panes are line/ANSI programs, not TUIs. |
 | D6 | Backend topology | **One `agentd` binary, separate processes** per service (`api`, `router`, `worker`, `scheduler`, `admin`), each a systemd unit, plus a standalone `nats-server`. | Matches "independent services". |
 | D7 | Network | **Tailscale + bearer token.** Client API listens only on the tailnet interface with a Tailscale HTTPS cert; per-client token kept in macOS Keychain. Admin UI uses separate credentials. | |
+| D8 | Development topology | **The coding agent works on the Pi.** It builds and tests the whole backend and all client code there (the client is cross-compiled for `darwin/arm64`). Only work that needs macOS or the Rex app is handed to a local agent via `needs-local-device` GitHub issues. | See [development-environment.md](development-environment.md). |
 
 ### Working assumptions
 
@@ -75,10 +77,10 @@ internal/
   clientui/          # client-side panes (plain) + ontology Bubble Tea pane
   testkit/           # fake claude binary, embedded nats-server, fixtures
 deploy/
-  pi/                # systemd units, nats-server.conf, tailscale notes, install script
+  pi/                # systemd units, nats-server.conf, tailscale notes, install script, dev.env (isolated dev instance)
   rex/               # workspace launcher, init.lua snippet (keybindings)
 docs/
-  design-v1.12.typ   # updated design reflecting D1–D7
+  design-v1.12.typ   # updated design reflecting D1–D8
 ```
 
 Core libraries: `github.com/nats-io/nats.go` (+ `jetstream` package), `github.com/nats-io/nats-server/v2` (tests only), `github.com/modelcontextprotocol/go-sdk` (MCP stdio server), `github.com/robfig/cron/v3` (parser only), `modernc.org/sqlite`, `log/slog`, `github.com/charmbracelet/bubbletea` (ontology pane only). The Turtle parser still has to be chosen; see spike S5.

@@ -2,6 +2,14 @@
 
 Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) all sections.
 
+## Where the work happens
+
+See [development-environment.md](development-environment.md).
+
+**Pi agent:** all deployment, systemd, backups, chaos and security work, run on the Pi. Install production and dev side by side without interference.
+
+**Handover to local agent:** a clean install and upgrade of the client from the documented instructions, plus the client/backend version-compatibility check. The acceptance walk-through needs both hosts.
+
 ## Scope
 
 - systemd units (Restart=always, separate users: `agentd`, `agent-tools`), nats-server config, log rotation, backup of SQLite and the JetStream store, install script, health endpoints.

@@ -2,6 +2,12 @@
 
 Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.7.
 
+## Where the work happens
+
+See [development-environment.md](development-environment.md).
+
+**Pi agent only.**
+
 ## Scope
 
 - Deterministic rules, pin header, Claude structured routing, create/clarify flows, router lifecycle states.

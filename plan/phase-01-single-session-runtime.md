@@ -2,6 +2,12 @@
 
 Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.1, §2.2, §2.3, §2.4.
 
+## Where the work happens
+
+See [development-environment.md](development-environment.md).
+
+**Pi agent only.** Use the dev environment (`AGENTD_ENV=dev`) and the fake `claude` by default; the runtime's `claude` uses its own `CLAUDE_CONFIG_DIR`.
+
 ## Scope
 
 - Claude Code adapter, MCP shim, tool registry and the 4 file/shell tools with policies, session actor (outer and inner loop), conversation store and prompt rebuild, compaction, per-session JetStream journal, state machine, error classification, cancellation and timeouts.
