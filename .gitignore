@@ -1,7 +1,28 @@
+# Design doc working copies (the canonical v1.11 is checked in under docs/)
 /go-agent-harness-design-*.typ
 /IMPLEMENTATION_PLAN.md
-.DS_Store
+
+# Go build outputs
 /bin/
+*.exe
+*.test
+*.out
+
+# SQLite dev/test artifacts
 *.db
 *.db-wal
 *.db-shm
+
+# Coverage artifacts (baseline.json is checked in)
+/coverage/*.out
+/coverage/*.html
+!/coverage/baseline.json
+
+# Editor / OS noise
+.idea/
+.vscode/
+.DS_Store
+
+# Local dev
+/dev/
+/.cache/

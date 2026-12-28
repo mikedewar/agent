@@ -1,8 +1,10 @@
 # agent
 
+[![CI](https://github.com/mikedewar/agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mikedewar/agent/actions/workflows/ci.yml)
+
 A lightweight, headless, event-driven agent runtime written in Go. It runs many independent Claude-powered agent sessions concurrently on a small Linux host such as a Raspberry Pi 5, and uses Rex on a separate desktop machine as its chat client.
 
-> **Status:** planning. See the [implementation plan](plan/README.md).
+> **Status:** Phase 0 scaffold landed; implementation underway. See the [implementation plan](plan/README.md).
 
 ## What it does
 
