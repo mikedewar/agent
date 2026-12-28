@@ -4,11 +4,13 @@ Derived from the Go Agent Harness architecture design document v1.11 (27 Dec 202
 
 ## Contents
 
-- [Decisions, assumptions and repository layout](#0-decisions-taken-in-addition-to--instead-of-v111) (this page)
-- [Development environment, deployment targets and handover](development-environment.md) — **read first**: the backend runs on a remote Raspberry Pi where the coding agent works; only the Rex integration runs on the local Mac
+- [Development environment, deployment targets and handover](development-environment.md): **read first**. The backend runs on a remote Raspberry Pi where the coding agent works; only the Rex integration runs on the local Mac.
 - [Architecture & component designs](architecture.md)
-- Phased delivery (below)
-- [Risks and open items](#4-risks-and-open-items) (this page)
+- [Phased delivery](#phased-delivery)
+- [Decisions taken in addition to / instead of v1.11](#decisions-taken-in-addition-to--instead-of-v111)
+- [Repository layout](#repository-layout)
+- [Risks and open items](#risks-and-open-items)
+- [Design-doc changes to make (v1.12)](#design-doc-changes-to-make-v112)
 
 ## Phased delivery
 
@@ -28,14 +30,14 @@ Each phase ends with its listed tests green. "Fake claude" = `testkit/fakeclaude
 | 9 | [Full Rex workspace](phase-09-full-rex-workspace.md) |
 | 10 | [Hardening & Pi deployment](phase-10-hardening-and-deployment.md) |
 
-## 0. Decisions taken in addition to / instead of v1.11
+## Decisions taken in addition to / instead of v1.11
 
 | # | Topic | Decision | Effect on the design doc |
 |---|---|---|---|
-| D1 | Conversation state | **Harness owns it.** Every turn is a fresh `claude -p` invocation; the harness rebuilds the prompt from its own stored conversation + checkpoints. Claude Code's own session persistence (`--resume`) is not used. | Harness must implement its own context budgeting and compaction (§2.4). |
+| D1 | Conversation state | **Harness owns it.** Every turn is a fresh `claude -p` invocation; the harness rebuilds the prompt from its own stored conversation + checkpoints. Claude Code's own session persistence (`--resume`) is not used. | Harness must implement its own context budgeting and compaction (architecture §4). |
 | D2 | World-model update | **In-turn MCP tool.** Claude calls `update_world_model` during the turn; the Go runtime validates and stages it, then commits at turn end. No call ⇒ journal "assessed, unchanged". | No extra Claude call per turn. |
-| D3 | Knowledge representation | **Remove OWL entirely.** World model is an RDF graph serialised as Turtle; constraints are expressed as **SHACL** shapes. No reasoner, no inferred relationships. | Rewrite §1 cover text, principle 13, §§ "Session world model", "Ontology inspection", acceptance criteria. Drop "asserted vs inferred" requirement. |
-| D4 | SHACL engine | **Go-native SHACL Core subset** (see §2.5). | No Python/JVM on the Pi. |
+| D3 | Knowledge representation | **Remove OWL entirely.** World model is an RDF graph serialised as Turtle; constraints are expressed as **SHACL** shapes. No reasoner, no inferred relationships. | In the design doc, rewrite the cover text, principle 13, §§ "Session world model", "Ontology inspection", acceptance criteria. Drop "asserted vs inferred" requirement. |
+| D4 | SHACL engine | **Go-native SHACL Core subset** (see architecture §5). | No Python/JVM on the Pi. |
 | D5 | Rex workspace | **Use Rex's native features** (sessions, splits with ratios, zoom, resize, Lua keybindings in `init.lua`, server-persistent sessions) for the panel system. Panes run plain Go programs. **Bubble Tea is used only for the ontology pane.** | Other panes are line/ANSI programs, not TUIs. |
 | D6 | Backend topology | **One `agentd` binary, separate processes** per service (`api`, `router`, `worker`, `scheduler`, `admin`), each a systemd unit, plus a standalone `nats-server`. | Matches "independent services". |
 | D7 | Network | **Tailscale + bearer token.** Client API listens only on the tailnet interface with a Tailscale HTTPS cert; per-client token kept in macOS Keychain. Admin UI uses separate credentials. | |
@@ -52,7 +54,7 @@ Each phase ends with its listed tests green. "Fake claude" = `testkit/fakeclaude
 
 ---
 
-## 1. Repository layout
+## Repository layout
 
 ```
 cmd/
@@ -85,7 +87,7 @@ docs/
 
 Core libraries: `github.com/nats-io/nats.go` (+ `jetstream` package), `github.com/nats-io/nats-server/v2` (tests only), `github.com/modelcontextprotocol/go-sdk` (MCP stdio server), `github.com/robfig/cron/v3` (parser only), `modernc.org/sqlite`, `log/slog`, `github.com/charmbracelet/bubbletea` (ontology pane only). The Turtle parser still has to be chosen; see spike S5.
 
-## 4. Risks and open items
+## Risks and open items
 
 1. **Claude Code CLI surface** may change between versions; all of it is isolated in `internal/claudecode` with a version table, and S1 fixtures are re-recorded on upgrade.
 2. **Quota error detection** depends on CLI output; if no reset time is reported, the fallback is exponential backoff capped at for example 30 min, with the notification saying "unknown".
@@ -95,7 +97,7 @@ Core libraries: `github.com/nats-io/nats.go` (+ `jetstream` package), `github.co
 6. **Stream count on the Pi:** 2 streams per session; S3 measures memory and file-handle cost.
 7. **SQLite across processes:** mitigated by one writer service per DB file (A5).
 
-## 5. Design-doc changes to make (v1.12)
+## Design-doc changes to make (v1.12)
 - Replace OWL with RDF + SHACL throughout (cover, principle 13, technology table, world-model chapter, ontology pane, persistence, acceptance criteria). Remove the asserted/inferred and reasoner requirements.
 - State that the harness owns conversation state and rebuilds the prompt each turn.
 - Add the world-model and scheduling tools to the tool table, and the added subjects (A2).

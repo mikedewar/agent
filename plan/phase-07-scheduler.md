@@ -1,6 +1,6 @@
 # Phase 7 — Scheduler
 
-Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.8.
+Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §8.
 
 ## Where the work happens
 

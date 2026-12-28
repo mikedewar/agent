@@ -1,6 +1,6 @@
 # Phase 0 — Foundations & spikes (de-risk first)
 
-Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.1, §2.2, §2.6.
+Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §1, §2, §6.
 
 ## Where the work happens
 

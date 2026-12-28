@@ -1,6 +1,6 @@
 # Phase 1 — Single-session runtime (no router, local CLI driver)
 
-Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.1, §2.2, §2.3, §2.4.
+Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §1, §2, §3, §4.
 
 ## Where the work happens
 

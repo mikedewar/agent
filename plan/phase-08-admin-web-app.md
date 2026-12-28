@@ -1,6 +1,6 @@
 # Phase 8 — Administrative web app
 
-Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.10.
+Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §10.
 
 ## Where the work happens
 
@@ -10,7 +10,7 @@ See [development-environment.md](development-environment.md).
 
 ## Scope
 
-- All pages and actions in §2.10, audit, auth.
+- All pages and actions in §10, audit, auth.
 
 **Tests / exit criteria:** handler tests, an audit row for every mutation, purge or delete requires confirmation, the admin view never caches queue state (reads JetStream live).
 

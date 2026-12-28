@@ -1,6 +1,6 @@
 # Phase 5 — Client API + thin Rex vertical slice
 
-Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.9.
+Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §9.
 
 ## Where the work happens
 

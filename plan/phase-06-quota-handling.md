@@ -1,6 +1,6 @@
 # Phase 6 — Decentralised quota handling
 
-Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.3, §2.7.
+Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §3, §7.
 
 ## Where the work happens
 

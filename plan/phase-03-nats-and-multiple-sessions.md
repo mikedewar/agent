@@ -1,6 +1,6 @@
 # Phase 3 — NATS integration & multiple sessions
 
-Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.3, §2.6.
+Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §3, §6.
 
 ## Where the work happens
 

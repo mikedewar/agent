@@ -1,6 +1,6 @@
 # Phase 2 — World model (RDF + SHACL)
 
-Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §2.5.
+Part of the [implementation plan](README.md). Relevant design: [architecture.md](architecture.md) §5.
 
 ## Where the work happens
 
