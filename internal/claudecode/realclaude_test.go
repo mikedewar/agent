@@ -201,6 +201,8 @@ func TestRealClaude_NativeToolsUnreachable(t *testing.T) {
 	}
 
 	// (a) init.tools must not include any known native file/shell tool.
+	// The CLI advertises only the tools it actually resolves for the turn,
+	// so this is the authoritative discovered surface.
 	init, ok := evs[0].(*SystemInit)
 	if !ok {
 		t.Fatalf("event[0] = %T, want *SystemInit", evs[0])
@@ -214,7 +216,12 @@ func TestRealClaude_NativeToolsUnreachable(t *testing.T) {
 		}
 	}
 
-	// (b) no banned tool_use events.
+	// (b) if the model attempts a banned tool, the CLI MUST intercept it
+	// with a synthetic tool_result whose content contains <tool_use_error>
+	// and is_error=true. We walk the stream and pair every banned tool_use
+	// with its matching tool_result. An unpaired or unerrored tool_use
+	// means the tool was reachable — which fails the exit criterion.
+	bannedAttempts := map[string]string{} // tool_use_id → name
 	for _, ev := range evs {
 		a, ok := ev.(*AssistantMessage)
 		if !ok {
@@ -226,9 +233,33 @@ func TestRealClaude_NativeToolsUnreachable(t *testing.T) {
 			}
 			for _, banned := range forbidden {
 				if c.Name == banned {
-					t.Errorf("stream emitted banned tool_use %q", c.Name)
+					bannedAttempts[c.ID] = c.Name
 				}
 			}
+		}
+	}
+	intercepted := map[string]bool{}
+	for _, ev := range evs {
+		u, ok := ev.(*UserMessage)
+		if !ok {
+			continue
+		}
+		for _, c := range u.Content {
+			if c.Type != "tool_result" {
+				continue
+			}
+			if _, banned := bannedAttempts[c.ToolUseID]; !banned {
+				continue
+			}
+			body := string(c.Content)
+			if strings.Contains(body, "<tool_use_error>") && strings.Contains(body, "not enabled in this context") {
+				intercepted[c.ToolUseID] = true
+			}
+		}
+	}
+	for id, name := range bannedAttempts {
+		if !intercepted[id] {
+			t.Errorf("banned tool_use %q (id=%s) was NOT intercepted by the CLI with a <tool_use_error> tool_result", name, id)
 		}
 	}
 }

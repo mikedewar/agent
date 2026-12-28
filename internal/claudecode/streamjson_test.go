@@ -2,6 +2,7 @@ package claudecode
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -154,14 +155,18 @@ func TestFixtures_Decode_StructuredOutput(t *testing.T) {
 	}
 }
 
-// TestFixtures_Decode_NativeToolBlocked asserts that when
-// --disallowedTools covers Bash and we prompt the model to use Bash,
-// it never emits a Bash tool_use. ToolSearch is *not* native in the
-// sense arch §1 means (file/shell); this test only guarantees shell.
+// TestFixtures_Decode_NativeToolBlocked pins the actual CLI behaviour: a
+// --disallowedTools match does NOT stop the model emitting the tool_use;
+// it stops the tool from executing. The CLI returns a synthetic
+// tool_result with a <tool_use_error> body and is_error=true, and the
+// turn continues. The runtime adapter's "native tools unreachable"
+// check must be based on (a) init.tools and (b) this interception
+// pattern — not on the absence of a tool_use event.
 func TestFixtures_Decode_NativeToolBlocked(t *testing.T) {
 	t.Parallel()
 	evs := loadFixture(t, "2.1.220", "native-tool-blocked")
 
+	bannedAttempts := map[string]string{} // tool_use_id → name
 	for _, ev := range evs {
 		a, ok := ev.(*AssistantMessage)
 		if !ok {
@@ -173,11 +178,45 @@ func TestFixtures_Decode_NativeToolBlocked(t *testing.T) {
 			}
 			for _, banned := range []string{"Bash", "Edit", "Read", "Write"} {
 				if c.Name == banned {
-					t.Errorf("fixture contains banned tool_use %q (should be blocked by --disallowedTools)", c.Name)
+					bannedAttempts[c.ID] = c.Name
 				}
 			}
 		}
 	}
+	if len(bannedAttempts) == 0 {
+		t.Fatalf("fixture has no banned tool_use attempts — nothing to verify interception on")
+	}
+	for _, ev := range evs {
+		u, ok := ev.(*UserMessage)
+		if !ok {
+			continue
+		}
+		for _, c := range u.Content {
+			if c.Type != "tool_result" {
+				continue
+			}
+			if _, banned := bannedAttempts[c.ToolUseID]; !banned {
+				continue
+			}
+			if !bytesContainsAll(c.Content, "<tool_use_error>", "not enabled in this context") {
+				t.Errorf("tool_result for banned tool_use %s lacks the interception marker: %s", c.ToolUseID, c.Content)
+			}
+			delete(bannedAttempts, c.ToolUseID)
+		}
+	}
+	for id, name := range bannedAttempts {
+		t.Errorf("banned tool_use %q (id=%s) was NOT intercepted by a tool_result", name, id)
+	}
+}
+
+func bytesContainsAll(b []byte, subs ...string) bool {
+	s := string(b)
+	for _, sub := range subs {
+		if !strings.Contains(s, sub) {
+			return false
+		}
+	}
+	return true
 }
 
 // loadFixture decodes testdata/<cliVersion>/<name>.jsonl into typed events.
