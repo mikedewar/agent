@@ -20,6 +20,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"os"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -42,22 +43,33 @@ type Shim struct {
 
 	tb       testing.TB
 	ln       net.Listener
+	dir      string // short-named parent of the socket; cleaned up on Close.
 	handlers sync.Map // name -> Handler
 
 	mu    sync.Mutex
 	calls []Call
 }
 
-// Start listens on a fresh unix socket under t.TempDir() and schedules
-// teardown with t.Cleanup.
+// Start listens on a fresh unix socket under a short-named temp dir and
+// schedules teardown with t.Cleanup.
+//
+// We deliberately do NOT use t.TempDir(): on macOS t.TempDir()'s path is long
+// enough (prefixed with /var/folders/XX/<hash>/T/TestName…/001/) to exceed
+// the 104-byte sun_path limit, which bind(2) rejects with EINVAL. A short
+// os.MkdirTemp("", "ss-") path stays well under the limit on every OS.
 func Start(tb testing.TB) *Shim {
 	tb.Helper()
-	sock := filepath.Join(tb.TempDir(), "shim.sock")
+	dir, err := os.MkdirTemp("", "ss-")
+	if err != nil {
+		tb.Fatalf("shimstub: mktemp: %v", err)
+	}
+	sock := filepath.Join(dir, "s")
 	ln, err := net.Listen("unix", sock)
 	if err != nil {
+		_ = os.RemoveAll(dir)
 		tb.Fatalf("shimstub: listen %q: %v", sock, err)
 	}
-	s := &Shim{Socket: sock, tb: tb, ln: ln}
+	s := &Shim{Socket: sock, tb: tb, ln: ln, dir: dir}
 	go s.serve()
 	tb.Cleanup(s.Close)
 	return s
@@ -79,11 +91,16 @@ func (s *Shim) Calls() []Call {
 	return out
 }
 
-// Close stops the listener. Safe to call more than once.
+// Close stops the listener and removes the socket's parent dir. Safe to call
+// more than once.
 func (s *Shim) Close() {
 	if s.ln != nil {
 		_ = s.ln.Close()
 		s.ln = nil
+	}
+	if s.dir != "" {
+		_ = os.RemoveAll(s.dir)
+		s.dir = ""
 	}
 }
 
