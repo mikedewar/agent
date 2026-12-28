@@ -1,0 +1,5 @@
+@prefix ex: <http://example.org/> .
+
+ex:thing ex:label "hello"@en .
+ex:thing ex:label "bonjour"@fr .
+ex:thing ex:label "こんにちは"@ja .

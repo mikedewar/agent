@@ -1,0 +1,9 @@
+@prefix ex: <http://example.org/> .
+
+ex:thing ex:doc """This is a
+multi-line
+literal""" .
+
+ex:thing ex:doc2 '''single
+quoted
+multi-line''' .

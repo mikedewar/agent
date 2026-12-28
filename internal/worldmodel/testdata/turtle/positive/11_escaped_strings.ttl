@@ -1,0 +1,6 @@
+@prefix ex: <http://example.org/> .
+
+ex:thing ex:q "She said \"hello\"" .
+ex:thing ex:nl "line1\nline2" .
+ex:thing ex:tab "a\tb" .
+ex:thing ex:unicode "é" .

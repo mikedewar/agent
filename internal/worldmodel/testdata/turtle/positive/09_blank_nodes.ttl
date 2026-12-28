@@ -1,0 +1,6 @@
+@prefix ex: <http://example.org/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+
+ex:alice foaf:knows _:b1 .
+_:b1 foaf:name "Someone" .
+_:b1 foaf:age 25 .
