@@ -14,6 +14,9 @@ A lightweight, headless, event-driven agent runtime written in Go. It runs many 
 
 ## Design principles
 
+### Core principles
+- **Everything important is observable.** Every stream, consumer, session, schedule and quota state can be inspected, and every administrative action is audited.
+
 ### Event driven
 - **NATS JetStream is the backbone.** Services communicate only by publishing and consuming messages. They never call each other directly.
 - **Sessions are independent actors.** Each session has exactly two durable streams: an *inbox* (work waiting to be done) and an *execution journal* (the authoritative record of what happened). Within a session, messages are processed one at a time in order. Different sessions run in parallel.
@@ -30,12 +33,6 @@ A lightweight, headless, event-driven agent runtime written in Go. It runs many 
 - **SHACL shapes constrain it.** Every fact carries provenance, confidence, epistemic status (user-asserted, tool-observed, hypothesis, superseded …) and timezone-aware timestamps.
 - During a turn, Claude proposes updates through an `update_world_model` tool. The Go runtime parses and SHACL-validates each candidate and commits it atomically at the end of the turn. An invalid model never replaces the last valid one.
 - A compact summary of the relevant facts is included in the context for each turn. The model can be browsed read-only from a Rex pane.
-
-### Other principles
-- **Claude Code is the only AI interface.** The Claude Code CLI runs headless, and its usage-limit handling sits behind a version-aware adapter. The harness owns conversation state and rebuilds the prompt each turn.
-- **Tools are a runtime responsibility.** A deliberately small tool set (`read_file`, `write_file`, `edit_file`, `run_command`, plus world-model and scheduling tools) is served to Claude over MCP. The Go runtime validates, authorises, sandboxes and journals every call, and Claude Code's native tools are disabled.
-- **Thin, replaceable client.** Rex talks to the backend through an authenticated, encrypted API with resumable event streams. The client host runs no agents and stores no authoritative data.
-- **Everything important is observable.** Every stream, consumer, session, schedule and quota state can be inspected, and every administrative action is audited.
 
 ## Architecture at a glance
 
