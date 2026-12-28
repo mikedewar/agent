@@ -2,21 +2,21 @@
 
 A lightweight, headless, event-driven agent runtime written in Go. It runs many independent Claude-powered agent sessions concurrently on a small Linux host such as a Raspberry Pi 5, and uses Rex on a separate desktop machine as its chat client.
 
-> **Status:** planning. See the [implementation plan](plan/README.md). No code yet.
+> **Status:** planning. See the [implementation plan](plan/README.md).
 
 ## What it does
 
 - Runs multiple persistent, independent agent sessions. Each has its own conversation, tools, execution journal and world model.
 - Routes each incoming message to the right session, creates a new one, or asks the user to clarify.
-- Delivers work durably, so nothing is lost when a process restarts, the network drops or the Claude usage allowance runs out.
+- Delivers work durably, so every message survives process restarts, network drops and pauses in the Claude usage allowance.
 - Lets agents schedule one-off and recurring future messages for themselves.
 - Provides an administrative web UI for queues, sessions, schedules and quota state, plus a multi-pane Rex workspace for chat and inspection.
 
 ## Core principles
 
-- **Event driven.** Components coordinate only by exchanging durable messages, never by calling each other directly, and there is no central orchestrator. Each session is an independent actor that processes its own queue of work in order and keeps an append-only record of what it did. Work is acknowledged only after its outcome is safely stored, so nothing is lost or done twice when something fails. Each component handles the failures it actually sees on its own.
-- **Routing, not reasoning.** The router makes one bounded decision per message: deliver it to an existing session, create a new session, or ask the user to clarify. It never guesses or broadcasts, and the user can pin a session to skip the routing decision.
-- **Formal, validated world model.** Each session keeps an authoritative, versioned model of what it knows. Every fact records its source, confidence and status, and constraints are enforced on every update. Changes are validated and committed atomically at the end of each turn, so an invalid model never replaces a valid one.
+- **Event driven.** Components coordinate solely through durable messages, so coordination emerges from events. Each session is an independent actor that processes its own queue of work in order and keeps an append-only record of what it did. Work is acknowledged once its outcome is safely stored, so every message is completed exactly once in effect, even across failures. Each component handles the failures it observes itself.
+- **Bounded routing.** The router makes one decision per message: deliver it to an existing session, create a new session, or ask the user to clarify. Each message goes to a single destination, uncertainty leads to a clarifying question, and the user can pin a session to skip the routing decision.
+- **Formal, validated world model.** Each session keeps an authoritative, versioned model of what it knows. Every fact records its source, confidence and status, and constraints are enforced on every update. Changes are validated and committed atomically at the end of each turn, so the current model is always the latest valid revision.
 - **Everything important is observable.** Every queue, session, schedule and usage-limit state can be inspected, and every administrative action is audited.
 
 ## Architecture at a glance
