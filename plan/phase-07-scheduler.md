@@ -8,6 +8,10 @@ See [development-environment.md](development-environment.md).
 
 **Pi agent only.**
 
+## Testing
+
+Test first, per [testing-strategy.md](testing-strategy.md): each issue in this phase lists its required tests, and they're written and seen failing before implementation. The coverage gates and full regression suite apply to every PR.
+
 ## Scope
 
 - Service, persistence, cron with TZ, occurrences, missed-run skip, dedup IDs, the four agent tools, cross-session permission.

@@ -21,7 +21,7 @@ A secondary **local agent** on the Mac is used only for work that needs macOS, R
 
 ### What the Pi agent builds and verifies
 
-- All backend code, tests and tooling (`cmd/agentd`, `internal/*`, `testkit`, `deploy/pi`).
+- All backend code, tests and tooling (`cmd/agentd`, `internal/*`, `tools/*`, `deploy/pi`).
 - **All client code as well**, because the client is plain Go:
   - `cmd/agent` and `internal/clientui` compile and unit-test on Linux. Panes are ordinary terminal programs, so the Pi agent can run them in its own terminal against the local API to check output and behaviour.
   - Bubble Tea models for the ontology pane are tested with model-level unit tests (input messages → state/view), not by looking at a screen.
@@ -50,9 +50,10 @@ Anything not in this table belongs on the Pi. If the Pi agent finds itself wanti
 1. **Assume no Rex, no macOS and no GUI** on the Pi. Don't call `rex` or `security`, and don't open URLs. Code paths that use them sit behind small interfaces with Linux test doubles.
 2. **Don't disturb the running system.** The Pi may also host a deployed instance of the backend. Development runs use their own data directory, NATS port and API port (`AGENTD_ENV=dev`, see `deploy/pi/dev.env`). They never touch the production systemd units, `/var/lib/agentd`, or production NATS.
 3. **Keep the runtime's Claude Code separate from your own.** The runtime invokes `claude` itself. It must run with its own config dir (`CLAUDE_CONFIG_DIR=/var/lib/agentd/claude` or the dev equivalent) under the `agentd` user, so it never reads or rewrites the coding agent's own Claude Code settings, MCP config or session history.
-4. **Quota is shared.** The coding agent, the runtime and any `-tags realclaude` tests all draw on the same Claude allowance. Default to the fake `claude` (`testkit/fakeclaude`). Run real-CLI tests deliberately, few at a time, and never in a loop.
-5. **Mind the hardware.** Pi 5 builds are slower and memory is limited: use `go test -p 2` and avoid running the full chaos suite concurrently with other heavy work. Report timings that might matter on the target (for example stream counts, SQLite contention).
-6. **Hand over early and specifically.** As soon as a handover item's prerequisites are on `main`, open the handover rather than batching it at the end of the phase.
+4. **Test first, and follow [testing-strategy.md](testing-strategy.md)** for levels, coverage gates and the Pi-only runs (`make test-pi`, nightly, `make test-realclaude`).
+5. **Quota is shared.** The coding agent, the runtime and any `-tags realclaude` tests all draw on the same Claude allowance. Default to the fake `claude` (`testkit/fakeclaude`). Run real-CLI tests deliberately, few at a time, and never in a loop.
+6. **Mind the hardware.** Pi 5 builds are slower and memory is limited: use `go test -p 2` and avoid running the full chaos suite concurrently with other heavy work. Report timings that might matter on the target (for example stream counts, SQLite contention).
+7. **Hand over early and specifically.** As soon as a handover item's prerequisites are on `main`, open the handover rather than batching it at the end of the phase.
 
 ## Handover protocol
 

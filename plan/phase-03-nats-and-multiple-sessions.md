@@ -8,6 +8,10 @@ See [development-environment.md](development-environment.md).
 
 **Pi agent only.** Run nats-server for dev on its own port and data directory.
 
+## Testing
+
+Test first, per [testing-strategy.md](testing-strategy.md): each issue in this phase lists its required tests, and they're written and seen failing before implementation. The coverage gates and full regression suite apply to every PR.
+
 ## Scope
 
 - Stream/consumer provisioning, ingress → inbox (temporary direct mapping), worker hosting N actors, dedup tables, outbox, session create/delete handling, acknowledgement rule end to end.

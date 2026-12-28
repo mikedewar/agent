@@ -10,6 +10,10 @@ See [development-environment.md](development-environment.md).
 
 **Handover to local agent:** run `agent workspace up` in Rex, verify the fixed layout, resize/collapse keybindings and layout restore after Rex restarts, and check pane rendering, especially the ontology pane. Report with `rex capture` output or screenshots.
 
+## Testing
+
+Test first, per [testing-strategy.md](testing-strategy.md): each issue in this phase lists its required tests, and they're written and seen failing before implementation. The coverage gates and full regression suite apply to every PR.
+
 ## Scope
 
 - Backend: `GET /v1/sessions/{id}/world-model` (Turtle plus parsed tree JSON) with an SSE push on each world-model commit, feeding the ontology pane.

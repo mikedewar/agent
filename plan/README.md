@@ -5,6 +5,7 @@ Derived from the Go Agent Harness architecture design document v1.11 ([`docs/go-
 ## Contents
 
 - [Development environment, deployment targets and handover](development-environment.md): **read first**. The backend runs on a remote Raspberry Pi where the coding agent works; only the Rex integration runs on the local Mac.
+- [Testing strategy](testing-strategy.md): test first, coverage gates, regression protection, test levels and harness
 - [Architecture & component designs](architecture.md)
 - [Phased delivery](#phased-delivery)
 - [Decisions taken in addition to / instead of v1.11](#decisions-taken-in-addition-to--instead-of-v111)
@@ -14,7 +15,7 @@ Derived from the Go Agent Harness architecture design document v1.11 ([`docs/go-
 
 ## Phased delivery
 
-Each phase ends with its listed tests green. "Fake claude" = `testkit/fakeclaude`, a scripted binary that emits recorded stream-json, invokes MCP tools via the real shim, and can simulate quota errors. Most tests run without spending quota; a small `-tags realclaude` suite runs against the real CLI.
+Each phase ends with its listed tests green. Testing is test first throughout, with coverage gates and a full regression suite on every PR; see [testing-strategy.md](testing-strategy.md). "Fake claude" = `testkit/fakeclaude`, a scripted binary that emits recorded stream-json, invokes MCP tools via the real shim, and can simulate quota errors. Most tests run without spending quota; a small `-tags realclaude` suite runs against the real CLI.
 
 | Phase | Title |
 |---|---|
@@ -77,11 +78,20 @@ internal/
   admin/             # admin web (handlers, templates, htmx), audit
   store/             # SQLite helpers, migrations per DB
   clientui/          # client-side panes (plain) + ontology Bubble Tea pane
-  testkit/           # fake claude binary, embedded nats-server, fixtures
+  clock/             # Clock interface (real); time is never read directly
+  testkit/           # fake claude, embedded nats, fake clock, helpers, crash points, fakeapi, pisystem
 deploy/
   pi/                # systemd units, nats-server.conf, tailscale notes, install script, dev.env (isolated dev instance)
   rex/               # workspace launcher, init.lua snippet (keybindings)
+tools/
+  coverage/          # coverage gates + ratchet
+  acceptance/        # acceptance-matrix checker
+  lint/clocklint/    # forbids direct time calls
+  recordfixtures/    # real-CLI fixture recorder
+coverage/baseline.json
 docs/
+  acceptance-matrix.md
+  performance-budgets.md
   design-v1.12.typ   # updated design reflecting D1–D8
 ```
 

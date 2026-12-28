@@ -8,6 +8,10 @@ See [development-environment.md](development-environment.md).
 
 **Pi agent only.**
 
+## Testing
+
+Test first, per [testing-strategy.md](testing-strategy.md): each issue in this phase lists its required tests, and they're written and seen failing before implementation. The coverage gates and full regression suite apply to every PR.
+
 ## Scope
 
 - Turtle parse/serialise, `agent:` vocabulary and base shapes, SHACL subset validator, `get_world_model` / `update_world_model` tools, staged commit at turn end, revision history, context summariser, crash reconciliation.

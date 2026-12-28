@@ -8,6 +8,10 @@ See [development-environment.md](development-environment.md).
 
 **Pi agent only.** Quota tests use the fake `claude`; at most one deliberate real-CLI check.
 
+## Testing
+
+Test first, per [testing-strategy.md](testing-strategy.md): each issue in this phase lists its required tests, and they're written and seen failing before implementation. The coverage gates and full regression suite apply to every PR.
+
 ## Scope
 
 - `internal/quota` local state machine used by the router and each session; wait until reset + 60 s (with jitter, and backoff when the reset time is unknown); probe call; single user notification (deduplicated per incident); lifecycle observations only.

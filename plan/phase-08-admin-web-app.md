@@ -8,6 +8,10 @@ See [development-environment.md](development-environment.md).
 
 **Pi agent only.** Test the admin UI from the Pi with HTTP-level tests; a browser check over the tailnet is optional and can be done by the user.
 
+## Testing
+
+Test first, per [testing-strategy.md](testing-strategy.md): each issue in this phase lists its required tests, and they're written and seen failing before implementation. The coverage gates and full regression suite apply to every PR.
+
 ## Scope
 
 - All pages and actions in §10, audit, auth.

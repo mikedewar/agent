@@ -10,6 +10,10 @@ See [development-environment.md](development-environment.md).
 
 **Handover to local agent:** a clean install and upgrade of the client from the documented instructions, plus the client/backend version-compatibility check. The acceptance walk-through needs both hosts.
 
+## Testing
+
+Test first, per [testing-strategy.md](testing-strategy.md): each issue in this phase lists its required tests, and they're written and seen failing before implementation. The coverage gates and full regression suite apply to every PR.
+
 ## Scope
 
 - systemd units (Restart=always, separate users: `agentd`, `agent-tools`), nats-server config, log rotation, backup of SQLite and the JetStream store, install script, health endpoints.
