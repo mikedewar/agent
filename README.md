@@ -21,16 +21,24 @@ A lightweight, headless, event-driven agent runtime written in Go. It runs many 
 
 ## Architecture at a glance
 
-```
- Mac (Rex host)                          Raspberry Pi 5 (headless backend)
-┌──────────────────────┐   HTTPS over   ┌───────────────────────────────────────────────┐
-│ Rex panes:           │   Tailscale    │ api ─▶ ingress ─▶ router ─▶ session inboxes   │
-│  chat · sessions ·   │◀──────────────▶│                    │            │             │
-│  timeline · ontology │   SSE cursors  │               NATS JetStream   worker ─▶ claude│
-└──────────────────────┘                │                    │            │   (MCP)     │
-                                        │ scheduler ─────────┘   tools · journal · RDF  │
-                                        │ admin web UI           SQLite                 │
-                                        └───────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph mac["Mac (Rex host)"]
+        rex["Rex panes:<br/>chat · sessions · timeline · ontology"]
+    end
+
+    subgraph pi["Raspberry Pi 5 (headless backend)"]
+        api --> ingress --> router --> inboxes["session inboxes"]
+        router <--> nats[("NATS JetStream")]
+        scheduler --> nats
+        inboxes --> worker
+        worker -->|MCP| claude
+        worker --> tools["tools · journal · RDF"]
+        tools --> sqlite[("SQLite")]
+        admin["admin web UI"]
+    end
+
+    rex <-->|"HTTPS over Tailscale<br/>SSE cursors"| api
 ```
 
 ## Implementation plan
