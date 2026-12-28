@@ -16,31 +16,28 @@ package worldmodel_test
 import (
 	"bytes"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
 
-	knakkrdf "github.com/knakk/rdf"
-
 	"github.com/mikedewar/agent/internal/worldmodel/turtle"
 )
 
 // canonTriple is the N-Triples-canonical form of one triple ("S P O").
-// Two graphs with the same canonTriple multiset are isomorphic modulo
-// blank-node labelling if no blank nodes appear. Blank-node graphs are
-// compared with a label-mapping approach in isomorphicBlanks below.
+// Two graphs with the same canonTriple multiset are isomorphic if no
+// blank nodes appear; the round-trip test applies a coarser
+// label-stripped signature when blanks are present.
 type canonTriple struct {
 	s, p, o string
 }
 
 // parserImpl wraps one candidate library behind a single surface so the
-// test bodies don't branch on the library. "knakk" is the recommended
-// choice; "knakk-nt" re-parses by round-tripping through N-Triples, which
-// is what serialisation looks like when we lose prefix information. A
-// third candidate can be added here without changing the test bodies.
+// test bodies don't branch on the library. The spike keeps the chosen
+// "knakk" entry; a new candidate can be added here without touching any
+// of the test bodies, which is how we'd re-run these gates if the
+// library pick is ever revisited.
 type parserImpl struct {
 	name  string
 	parse func(data []byte) ([]canonTriple, error)
@@ -298,11 +295,3 @@ func sessionSizedTurtle(n int) string {
 	}
 	return b.String()
 }
-
-// Smoke check that the knakk library is actually linked in — avoids a
-// test suite that passes because an import was removed.
-var _ = knakkrdf.NTriples
-
-// Ensure the io.Reader import is used even if the file is pared down
-// later.
-var _ io.Reader
