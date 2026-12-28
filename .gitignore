@@ -1,0 +1,7 @@
+/go-agent-harness-design-*.typ
+/IMPLEMENTATION_PLAN.md
+.DS_Store
+/bin/
+*.db
+*.db-wal
+*.db-shm
