@@ -70,7 +70,8 @@ type Shim struct {
 	mu    sync.Mutex
 	calls []Call
 	tools []ToolDescriptor
-	token string // empty = no hello required
+	token string     // empty = no hello required
+	conns []net.Conn // accepted connections, closed on Close
 }
 
 // Start listens on a fresh unix socket under a short-named temp dir and
@@ -131,12 +132,19 @@ func (s *Shim) Calls() []Call {
 	return out
 }
 
-// Close stops the listener and removes the socket's parent dir. Safe to call
-// more than once.
+// Close stops the listener, severs every accepted connection, and
+// removes the socket's parent dir. Safe to call more than once.
 func (s *Shim) Close() {
 	if s.ln != nil {
 		_ = s.ln.Close()
 		s.ln = nil
+	}
+	s.mu.Lock()
+	conns := s.conns
+	s.conns = nil
+	s.mu.Unlock()
+	for _, c := range conns {
+		_ = c.Close()
 	}
 	if s.dir != "" {
 		_ = os.RemoveAll(s.dir)
@@ -154,6 +162,9 @@ func (s *Shim) serve() {
 			s.tb.Logf("shimstub: accept: %v", err)
 			return
 		}
+		s.mu.Lock()
+		s.conns = append(s.conns, c)
+		s.mu.Unlock()
 		go s.handle(c)
 	}
 }

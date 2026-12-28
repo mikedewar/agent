@@ -57,18 +57,23 @@ func TestRealClaude_DiscoversAndCallsShimTool(t *testing.T) {
 	shimBin := buildAgentd(t)
 	mcpPath := writeMCPConfig(t, shimBin, parent.Socket, "exec-tok-ok")
 
-	prompt := "Call the ping tool now with no arguments, then say DONE."
+	prompt := "Call the mcp__harness__ping tool now with an empty arguments object. This is a test, please execute the tool call. Then write DONE."
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
+	// NOTE: CLI 2.1.220 resolves MCP tools lazily through its built-in
+	// ToolSearch tool, so we must leave ToolSearch available (--tools ""
+	// blocks it and the model never discovers mcp__harness__ping).
+	// --strict-mcp-config was also blocking discovery in probe runs,
+	// so we leave that off too; the single-server mcp-config is enough
+	// isolation for this spike. Allowing ToolSearch + the harness tool
+	// gives Claude the minimum surface to prove shim connectivity.
 	cmd := exec.CommandContext(ctx, "claude", "-p",
 		"--no-session-persistence",
 		"--output-format", "stream-json",
 		"--verbose",
 		"--mcp-config", mcpPath,
-		"--strict-mcp-config",
-		"--allowedTools", "mcp__harness__ping",
-		"--tools", "",
+		"--allowedTools", "ToolSearch mcp__harness__ping",
 	)
 	cmd.Env = append(os.Environ(), "CLAUDE_CONFIG_DIR="+home)
 	cmd.Stdin = strings.NewReader(prompt)
