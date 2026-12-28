@@ -14,8 +14,8 @@ A lightweight, headless, event-driven agent runtime written in Go. It runs many 
 
 ## Core principles
 
-- **Event driven.** Components coordinate solely through durable messages, so coordination emerges from events. Work is acknowledged once its outcome is safely stored, so every message is completed exactly once in effect, even across failures. Each component handles the failures it observes itself.
 - **Independent sessions.** Work happens in sessions: long-lived, independent actors that each own their conversation, tools, world model, queue of work and append-only record of what they did. A session processes its queue in order, and sessions run in parallel. A router assigns each incoming message to one session, delivering it to an existing session, creating a new session, or asking the user to clarify when the destination is uncertain. The user can pin a session to skip the routing decision.
+- **Event driven.** Sessions interact with the rest of the system solely through durable messages. A session wakes when a message arrives in its queue and emits events as it works: its progress, its results and messages it schedules for its future self or other sessions. A message is acknowledged once the session has safely stored its outcome, so every message is completed exactly once in effect, even across failures. Each session handles the failures it observes itself, and the system's behaviour emerges from these session events.
 - **Formal, validated world model.** Each session keeps an authoritative, versioned model of what it knows. Every fact records its source, confidence and status, and constraints are enforced on every update. Changes are validated and committed atomically at the end of each turn, so the current model is always the latest valid revision.
 - **Everything important is observable.** Every queue, session, schedule and usage-limit state can be inspected, and every administrative action is audited.
 
