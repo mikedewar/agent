@@ -6,7 +6,7 @@ Part of the [implementation plan](README.md). Relevant design: [architecture.md]
 
 See [development-environment.md](development-environment.md).
 
-**Pi agent only.** Use the dev environment (`AGENTD_ENV=dev`) and the fake `claude` by default; the runtime's `claude` uses its own `CLAUDE_CONFIG_DIR`.
+**Pi agent only.** Create `deploy/pi/dev.env` and use the dev environment (`AGENTD_ENV=dev`) and the fake `claude` by default; the runtime's `claude` uses its own `CLAUDE_CONFIG_DIR`.
 
 ## Scope
 

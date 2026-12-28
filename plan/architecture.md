@@ -93,5 +93,5 @@ The client is plain Go, built and unit-tested on the Pi and cross-compiled for `
 - Token in macOS Keychain (`security` / `go-keyring`).
 
 ## 10. Admin (`agentd admin`)
-- Pages: Dashboard, NATS explorer (streams/consumers live from JetStream API; browse, inspect headers and payloads, pause/resume consumer, safe redeliver, DLQ, purge with confirmation), Sessions (status, timeline, conversation, inbox, journal, config, **delete** via `agent.sessions.delete` with confirmation), Scheduler (pause/edit/cancel via commands), Quota (per-service observed state from lifecycle events; read-only), and Audit log.
+- Pages: Dashboard, NATS explorer (streams/consumers live from JetStream API; browse, inspect headers and payloads, pause/resume consumer, safe redeliver, DLQ, purge with confirmation), Sessions (status, timeline, conversation, inbox, journal, config, per-session SHACL domain shapes (view and edit, validated before saving), **delete** via `agent.sessions.delete` with confirmation), Scheduler (pause/edit/cancel via commands), Quota (per-service observed state from lifecycle events; read-only), and Audit log.
 - Auth: local admin accounts (argon2id), session cookie, CSRF tokens, tailnet-only bind. Every mutating action is written to `audit.db` before it executes and updated after.

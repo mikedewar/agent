@@ -12,6 +12,7 @@ See [development-environment.md](development-environment.md).
 
 ## Scope
 
+- Backend: `GET /v1/sessions/{id}/world-model` (Turtle plus parsed tree JSON) with an SSE push on each world-model commit, feeding the ontology pane.
 - `agent sessions`, `agent timeline`, `agent ontology` (Bubble Tea), `agent inspect`, `agent workspace up|save`, `init.lua` keybindings, layout persistence.
 
 **Tests / exit criteria:** manual acceptance checklist plus unit tests for the ontology tree model and navigation; layout survives a Rex restart.
