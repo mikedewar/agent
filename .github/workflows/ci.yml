@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   lint:
-    name: lint (gofmt, go vet, staticcheck)
+    name: lint (gofmt, go vet, staticcheck, clocklint)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,6 +32,8 @@ jobs:
         run: |
           go install honnef.co/go/tools/cmd/staticcheck@2026.2.2
           "$(go env GOPATH)/bin/staticcheck" ./...
+      - name: clocklint
+        run: go run ./tools/lint/clocklint/cmd/clocklint ./...
 
   test:
     name: test (${{ matrix.os }})
@@ -49,7 +51,127 @@ jobs:
           go-version: '1.27'
           cache: true
       - name: go test -race -shuffle=on
-        run: go test -race -shuffle=on ./...
+        run: go test -race -shuffle=on -timeout=180s ./...
+
+  coverage:
+    name: coverage (gate + ratchet)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: go test -race -coverprofile
+        # -race must match the baseline (recorded with -race locally); goroutine
+        # scheduling under -race exposes code paths that stay dormant without it.
+        run: go test -race -shuffle=on -timeout=180s -coverprofile=coverage.out ./...
+      - name: upload coverage profile
+        # Upload BEFORE the gate so a failing gate still leaves an
+        # artifact to diagnose from.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-profile
+          path: coverage.out
+          if-no-files-found: error
+          retention-days: 7
+      - name: enforce coverage gate + ratchet
+        run: |
+          go run ./tools/coverage/cmd/coverage \
+            -profile=coverage.out \
+            -baseline=plan/coverage-baseline.json \
+            -root=. \
+            -ratchet-only
+
+  test-first:
+    name: test-first (paired _test.go changes)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: compute PR labels
+        id: labels
+        run: |
+          labels='${{ toJson(github.event.pull_request.labels.*.name) }}'
+          joined=$(echo "$labels" | jq -r 'join(",")')
+          echo "labels=$joined" >> "$GITHUB_OUTPUT"
+      - name: enforce test-first
+        run: |
+          go run ./tools/testfirst/cmd/testfirst \
+            -base=origin/${{ github.base_ref }} \
+            -head=HEAD \
+            -labels='${{ steps.labels.outputs.labels }}'
+
+  quarantinecheck:
+    name: quarantinecheck (deadlines)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: fail if any quarantine deadline has passed
+        run: go run ./tools/quarantinecheck/cmd/quarantinecheck -root=.
+
+  fuzz-seeds:
+    name: fuzz-seeds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: run every fuzz target against its seed corpus
+        # Seeds-only: we deliberately do NOT pass `-fuzz=...`, which
+        # would start discovering new crashers under a time budget.
+        # Instead we run each Fuzz* target as a unit test — Go executes
+        # every `f.Add()` seed plus everything in testdata/fuzz/<name>/
+        # through the fuzz function exactly once. A fresh repo with no
+        # fuzz targets is a no-op.
+        run: |
+          found=0
+          while read -r pkg; do
+            [ -z "$pkg" ] && continue
+            names=$(go test -list 'Fuzz.*' "$pkg" 2>/dev/null | grep -E '^Fuzz' || true)
+            [ -z "$names" ] && continue
+            found=1
+            for name in $names; do
+              echo "::group::seeds $pkg $name"
+              go test -run="^${name}\$" "$pkg"
+              echo "::endgroup::"
+            done
+          done < <(go list ./...)
+          if [ "$found" -eq 0 ]; then
+            echo "fuzz-seeds: no fuzz targets registered yet"
+          fi
+
+  acceptance:
+    name: acceptance (matrix check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: verify acceptance matrix
+        # The tool lands with #59; this job no-ops until then so
+        # branch protection can require it.
+        run: |
+          if [ -f tools/acceptance/main.go ]; then
+            go run ./tools/acceptance -matrix=docs/acceptance-matrix.md
+          else
+            echo "acceptance: tool wiring lands with issue #59"
+          fi
 
   build:
     name: cross-build
