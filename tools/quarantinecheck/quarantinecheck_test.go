@@ -63,7 +63,7 @@ func TestOther(t *testing.T) {
 
 // TestCheck_FailsPastDeadline fails the check if any quarantined test
 // has a deadline before (or equal to) the reference date.
-func TestCheck_FailsPastDeadline(t *testing.T) {
+func TestQuarantine_ExpiredFailsCI(t *testing.T) {
 	t.Parallel()
 	today, _ := time.Parse("2006-01-02", "2027-01-20")
 	calls := []quarantinecheck.Call{

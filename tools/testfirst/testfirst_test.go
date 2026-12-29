@@ -10,7 +10,7 @@ import (
 // TestClassify_ProductionChangeWithoutTestFails is the baseline: a PR
 // that edits a non-test .go file but no _test.go file in the same
 // package must fail the gate.
-func TestClassify_ProductionChangeWithoutTestFails(t *testing.T) {
+func TestTestFirstCheck_FailsWhenOnlyNonTestGoChanged(t *testing.T) {
 	t.Parallel()
 	files := []testfirst.ChangedFile{
 		{Path: "internal/mcpshim/shim.go", Status: "M"},
@@ -26,7 +26,7 @@ func TestClassify_ProductionChangeWithoutTestFails(t *testing.T) {
 
 // TestClassify_ProductionChangeWithTestPasses: a matching _test.go
 // change in the same package satisfies the gate.
-func TestClassify_ProductionChangeWithTestPasses(t *testing.T) {
+func TestTestFirstCheck_PassesWithTests(t *testing.T) {
 	t.Parallel()
 	files := []testfirst.ChangedFile{
 		{Path: "internal/mcpshim/shim.go", Status: "M"},
@@ -74,7 +74,7 @@ func TestClassify_ExternalTestPackageSatisfies(t *testing.T) {
 // TestClassify_NoTestNeededLabelBypasses: when the PR carries the
 // `no-test-needed` label, the gate is skipped entirely. Review process
 // (not the tool) is responsible for verifying the label is justified.
-func TestClassify_NoTestNeededLabelBypasses(t *testing.T) {
+func TestTestFirstCheck_RespectsNoTestNeededLabel(t *testing.T) {
 	t.Parallel()
 	files := []testfirst.ChangedFile{
 		{Path: "internal/mcpshim/shim.go", Status: "M"},
