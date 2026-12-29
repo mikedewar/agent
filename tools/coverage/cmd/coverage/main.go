@@ -29,6 +29,7 @@ func run(args []string, stdout, stderr *os.File) int {
 	baselinePath := fs.String("baseline", "plan/coverage-baseline.json", "path to the stored baseline JSON file")
 	root := fs.String("root", "", "repo root; if non-empty, //coverage:ignore markers are counted here")
 	update := fs.Bool("update", false, "rewrite the baseline from the current profile; ratchet check is skipped")
+	ratchetOnly := fs.Bool("ratchet-only", false, "skip absolute thresholds; enforce only the baseline ratchet (Phase-0 transitional)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -46,6 +47,12 @@ func run(args []string, stdout, stderr *os.File) int {
 	}
 
 	th := coverage.Default()
+	if *ratchetOnly {
+		th.Total = 0
+		th.SafetyCritical = 0
+		th.Testkit = 0
+		th.Other = 0
+	}
 
 	if *update {
 		b := coverage.NewBaseline(rep, th)

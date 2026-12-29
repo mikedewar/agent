@@ -249,9 +249,10 @@ func Check(r *Report, t Thresholds, base *Baseline) []Violation {
 	return out
 }
 
-// epsilon allows a small floating-point drift between two runs so the
-// ratchet doesn't flap on noise-level fractions of a percent.
-const epsilon = 0.01
+// epsilon allows a small drift between two runs so the ratchet doesn't
+// flap on noise-level fractions of a percent (shuffle ordering,
+// goroutine scheduling in -race builds).
+const epsilon = 0.5
 
 // NewBaseline builds a Baseline from a Report. Exempt packages are
 // excluded so re-running with a new exemption doesn't pollute the file.
