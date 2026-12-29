@@ -1,0 +1,19 @@
+# Labels this repo relies on. Create them with:
+#   gh label create "<name>" --description "<desc>" --color "<hex>" --force
+#
+# The ones referenced by CI, reviewer workflow, or the testing strategy
+# are not optional.
+- name: no-test-needed
+  color: fef2c0
+  description: Docs/config/whitespace change — reviewer verifies no behaviour change. Bypasses the test-first CI gate.
+- name: pi-system
+  color: 5319e7
+  description: Changes processes, systemd units, filesystem permissions, run_command, or the Claude Code adapter. Requires `make test-pi`.
+- name: regression
+  color: b60205
+  description: A fix for a test that used to pass but now fails. Nightly/acceptance runs auto-apply this on failure.
+- name: bug
+  color: d73a4a
+  description: Something is broken. Required when a test is quarantined.
+# Phase labels use the existing `phase:N` naming convention (created
+# separately). This file records only the testing-strategy labels.
