@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   lint:
-    name: lint (gofmt, go vet, staticcheck)
+    name: lint (gofmt, go vet, staticcheck, clocklint)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,6 +32,8 @@ jobs:
         run: |
           go install honnef.co/go/tools/cmd/staticcheck@2026.2.2
           "$(go env GOPATH)/bin/staticcheck" ./...
+      - name: clocklint
+        run: go run ./tools/lint/clocklint/cmd/clocklint ./...
 
   test:
     name: test (${{ matrix.os }})
@@ -49,7 +51,111 @@ jobs:
           go-version: '1.27'
           cache: true
       - name: go test -race -shuffle=on
-        run: go test -race -shuffle=on ./...
+        run: go test -race -shuffle=on -timeout=180s ./...
+
+  coverage:
+    name: coverage (gate + ratchet)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: go test -coverprofile
+        run: go test -shuffle=on -timeout=180s -coverprofile=coverage.out ./...
+      - name: enforce coverage gate + ratchet
+        run: |
+          go run ./tools/coverage/cmd/coverage \
+            -profile=coverage.out \
+            -baseline=plan/coverage-baseline.json \
+            -root=. \
+            -ratchet-only
+      - name: upload coverage profile
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-profile
+          path: coverage.out
+          if-no-files-found: error
+          retention-days: 7
+
+  test-first:
+    name: test-first (paired _test.go changes)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: compute PR labels
+        id: labels
+        run: |
+          labels='${{ toJson(github.event.pull_request.labels.*.name) }}'
+          joined=$(echo "$labels" | jq -r 'join(",")')
+          echo "labels=$joined" >> "$GITHUB_OUTPUT"
+      - name: enforce test-first
+        run: |
+          go run ./tools/testfirst/cmd/testfirst \
+            -base=origin/${{ github.base_ref }} \
+            -head=HEAD \
+            -labels='${{ steps.labels.outputs.labels }}'
+
+  quarantinecheck:
+    name: quarantinecheck (deadlines)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: fail if any quarantine deadline has passed
+        run: go run ./tools/quarantinecheck/cmd/quarantinecheck -root=.
+
+  fuzz-seeds:
+    name: fuzz-seeds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: run every fuzz target against its seed corpus
+        # No fuzz targets exist yet; this job no-ops until #59 lands
+        # the corpora. The job itself stays green so branch
+        # protection can require it.
+        run: |
+          targets=$(go test -list 'Fuzz.*' ./... 2>/dev/null | grep -E '^Fuzz' || true)
+          if [ -z "$targets" ]; then
+            echo "fuzz-seeds: no fuzz targets registered yet"
+            exit 0
+          fi
+          echo "fuzz-seeds: running $(echo "$targets" | wc -l) targets"
+          go test -run='^$' -fuzz='^Fuzz' -fuzztime=10s ./...
+
+  acceptance:
+    name: acceptance (matrix check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: verify acceptance matrix
+        # The tool lands with #59; this job no-ops until then so
+        # branch protection can require it.
+        run: |
+          if [ -f tools/acceptance/main.go ]; then
+            go run ./tools/acceptance -matrix=docs/acceptance-matrix.md
+          else
+            echo "acceptance: tool wiring lands with issue #59"
+          fi
 
   build:
     name: cross-build
