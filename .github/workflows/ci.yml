@@ -62,8 +62,10 @@ jobs:
         with:
           go-version: '1.27'
           cache: true
-      - name: go test -coverprofile
-        run: go test -shuffle=on -timeout=180s -coverprofile=coverage.out ./...
+      - name: go test -race -coverprofile
+        # -race must match the baseline (recorded with -race locally); goroutine
+        # scheduling under -race exposes code paths that stay dormant without it.
+        run: go test -race -shuffle=on -timeout=180s -coverprofile=coverage.out ./...
       - name: enforce coverage gate + ratchet
         run: |
           go run ./tools/coverage/cmd/coverage \
@@ -126,17 +128,28 @@ jobs:
           go-version: '1.27'
           cache: true
       - name: run every fuzz target against its seed corpus
-        # No fuzz targets exist yet; this job no-ops until #59 lands
-        # the corpora. The job itself stays green so branch
-        # protection can require it.
+        # Seeds-only: we deliberately do NOT pass `-fuzz=...`, which
+        # would start discovering new crashers under a time budget.
+        # Instead we run each Fuzz* target as a unit test — Go executes
+        # every `f.Add()` seed plus everything in testdata/fuzz/<name>/
+        # through the fuzz function exactly once. A fresh repo with no
+        # fuzz targets is a no-op.
         run: |
-          targets=$(go test -list 'Fuzz.*' ./... 2>/dev/null | grep -E '^Fuzz' || true)
-          if [ -z "$targets" ]; then
+          found=0
+          while read -r pkg; do
+            [ -z "$pkg" ] && continue
+            names=$(go test -list 'Fuzz.*' "$pkg" 2>/dev/null | grep -E '^Fuzz' || true)
+            [ -z "$names" ] && continue
+            found=1
+            for name in $names; do
+              echo "::group::seeds $pkg $name"
+              go test -run="^${name}\$" "$pkg"
+              echo "::endgroup::"
+            done
+          done < <(go list ./...)
+          if [ "$found" -eq 0 ]; then
             echo "fuzz-seeds: no fuzz targets registered yet"
-            exit 0
           fi
-          echo "fuzz-seeds: running $(echo "$targets" | wc -l) targets"
-          go test -run='^$' -fuzz='^Fuzz' -fuzztime=10s ./...
 
   acceptance:
     name: acceptance (matrix check)

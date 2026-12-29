@@ -271,13 +271,13 @@ func TestThresholds_MinFor(t *testing.T) {
 	t.Parallel()
 	th := coverage.Default()
 	cases := map[string]float64{
-		"github.com/mikedewar/agent/internal/mcpshim":             95, // safety-critical
-		"github.com/mikedewar/agent/internal/mcpshim/sub":         95, // nested safety-critical
-		"github.com/mikedewar/agent/internal/scheduler":           95,
-		"github.com/mikedewar/agent/internal/testkit/clock":       80,
-		"github.com/mikedewar/agent/internal/testkit/fakeclaude":  80,
-		"github.com/mikedewar/agent/internal/widgets":             85,
-		"github.com/mikedewar/agent/internal/clock":               85, // not in safety list
+		"github.com/mikedewar/agent/internal/mcpshim":            95, // safety-critical
+		"github.com/mikedewar/agent/internal/mcpshim/sub":        95, // nested safety-critical
+		"github.com/mikedewar/agent/internal/scheduler":          95,
+		"github.com/mikedewar/agent/internal/testkit/clock":      80,
+		"github.com/mikedewar/agent/internal/testkit/fakeclaude": 80,
+		"github.com/mikedewar/agent/internal/widgets":            85,
+		"github.com/mikedewar/agent/internal/clock":              85, // not in safety list
 	}
 	for pkg, want := range cases {
 		if got := th.MinFor(pkg); got != want {
