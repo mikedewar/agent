@@ -157,7 +157,11 @@ func TestMCPShim_ToolsListTimeoutUsesClock(t *testing.T) {
 		}
 	}()
 
-	fake := fakeclock.New(time.Unix(0, 0))
+	// Start the fake at real wall time so the shim's SetDeadline on
+	// the parent socket during hello (which is wall-clock backed) is
+	// still a valid future deadline. The subsequent tools/list
+	// deadline uses cfg.Clock.After and is driven by Advance below.
+	fake := fakeclock.New(time.Now())
 	// A generous DialTimeout so hello lands; the point of the test
 	// is the tools/list select on Clock.After(DialTimeout).
 	const dialTO = 500 * time.Millisecond

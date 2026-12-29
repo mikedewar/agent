@@ -22,6 +22,8 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/mikedewar/agent/internal/clock"
 )
 
 // Config carries the shim's one-shot invocation parameters.
@@ -38,6 +40,10 @@ type Config struct {
 	// CallTimeout caps every tools/call forwarded to the parent. Zero
 	// uses a default (60s).
 	CallTimeout time.Duration
+	// Clock is the source of time for deadline computations. Zero
+	// uses the real system clock; tests pass a fake to drive timeouts
+	// deterministically. See internal/clock.
+	Clock clock.Clock
 }
 
 // Server speaks MCP on one transport (from claude's stdio) and forwards
@@ -81,6 +87,9 @@ func (s *Server) Run(ctx context.Context, t mcp.Transport) error {
 	}
 	s.cfg.DialTimeout = dialTO
 	s.cfg.CallTimeout = callTO
+	if s.cfg.Clock == nil {
+		s.cfg.Clock = clock.System()
+	}
 
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    "agentd-mcp-shim",
@@ -146,8 +155,10 @@ func (s *Server) dialAndHello(ctx context.Context) error {
 	s.mu.Unlock()
 
 	// Send hello synchronously BEFORE starting readLoop; the reply is
-	// the first line we expect.
-	helloDeadline := time.Now().Add(s.cfg.DialTimeout)
+	// the first line we expect. The deadline is a wall-clock value on
+	// the socket; we still route it via cfg.Clock so a test can swap
+	// in a fake and so this file is clocklint-clean.
+	helloDeadline := s.cfg.Clock.Now().Add(s.cfg.DialTimeout)
 	_ = conn.SetDeadline(helloDeadline)
 	if err := json.NewEncoder(conn).Encode(parentRequest{
 		Method: "hello",
@@ -219,7 +230,7 @@ func (s *Server) listTools(ctx context.Context) ([]parentToolDesc, error) {
 		return tools, nil
 	case <-ctx.Done():
 		return nil, ctx.Err()
-	case <-time.After(s.cfg.DialTimeout):
+	case <-s.cfg.Clock.After(s.cfg.DialTimeout):
 		return nil, fmt.Errorf("mcpshim: tools/list timed out after %s", s.cfg.DialTimeout)
 	}
 }
