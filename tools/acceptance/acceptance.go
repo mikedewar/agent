@@ -16,7 +16,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"regexp"
 	"sort"
 	"strings"
 )
@@ -377,9 +376,3 @@ func ExtractDesignDocCriteria(path string) ([]DesignDocCriterion, error) {
 	}
 	return out, nil
 }
-
-// bulletText extracts the first `- ` bullet on a line. Kept as a tiny
-// helper in case the design doc ever indents bullets inside blocks.
-//
-//coverage:ignore unused today; retained for the inline-bullet form.
-var _ = regexp.MustCompile(`^- (.+)$`)

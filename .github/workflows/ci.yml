@@ -163,15 +163,15 @@ jobs:
         with:
           go-version: '1.27'
           cache: true
-      - name: verify acceptance matrix
-        # The tool lands with #59; this job no-ops until then so
-        # branch protection can require it.
+      - name: go test -json ./...
+        run: go test -json ./... > /tmp/go-test.json || true
+      - name: acceptance check
         run: |
-          if [ -f tools/acceptance/main.go ]; then
-            go run ./tools/acceptance -matrix=docs/acceptance-matrix.md
-          else
-            echo "acceptance: tool wiring lands with issue #59"
-          fi
+          go run ./tools/acceptance/cmd/acceptance \
+            -matrix docs/acceptance-matrix.md \
+            -results /tmp/go-test.json \
+            -design-doc docs/go-agent-harness-design-v1.11.typ \
+            -recorded tools/acceptance/testdata/recorded
 
   build:
     name: cross-build
