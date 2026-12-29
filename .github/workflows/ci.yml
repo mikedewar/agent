@@ -66,6 +66,16 @@ jobs:
         # -race must match the baseline (recorded with -race locally); goroutine
         # scheduling under -race exposes code paths that stay dormant without it.
         run: go test -race -shuffle=on -timeout=180s -coverprofile=coverage.out ./...
+      - name: upload coverage profile
+        # Upload BEFORE the gate so a failing gate still leaves an
+        # artifact to diagnose from.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-profile
+          path: coverage.out
+          if-no-files-found: error
+          retention-days: 7
       - name: enforce coverage gate + ratchet
         run: |
           go run ./tools/coverage/cmd/coverage \
@@ -73,13 +83,6 @@ jobs:
             -baseline=plan/coverage-baseline.json \
             -root=. \
             -ratchet-only
-      - name: upload coverage profile
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-profile
-          path: coverage.out
-          if-no-files-found: error
-          retention-days: 7
 
   test-first:
     name: test-first (paired _test.go changes)
