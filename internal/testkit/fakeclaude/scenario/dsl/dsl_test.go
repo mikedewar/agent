@@ -190,7 +190,15 @@ func fakeEnv(t *testing.T, socket string, s scenario.Scenario) []string {
 // don't error out.
 func startEchoShim(t *testing.T) string {
 	t.Helper()
-	sock := filepath.Join(t.TempDir(), "shim.sock")
+	// t.TempDir() on macOS produces a path (/var/folders/.../TestName/001/)
+	// that exceeds the 104-byte sun_path limit and bind(2) returns EINVAL.
+	// A short os.MkdirTemp("", "fc-") path stays under the limit on every OS.
+	dir, err := os.MkdirTemp("", "fc-")
+	if err != nil {
+		t.Fatalf("mktemp: %v", err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	sock := filepath.Join(dir, "s")
 	l, err := net.Listen("unix", sock)
 	if err != nil {
 		t.Fatalf("listen: %v", err)
