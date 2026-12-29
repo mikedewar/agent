@@ -31,24 +31,29 @@ var (
 func Build(tb testing.TB) string {
 	tb.Helper()
 	buildOnce.Do(func() {
-		dir, err := osMkdirTempShared()
-		if err != nil {
-			buildErr = err
-			return
-		}
-		out := filepath.Join(dir, "fakeclaude")
-		cmd := exec.Command("go", "build", "-o", out, "./internal/testkit/fakeclaude/cmd/fakeclaude")
-		cmd.Dir = repoRoot(tb)
-		if output, err := cmd.CombinedOutput(); err != nil {
-			buildErr = &buildFailure{err: err, output: string(output)}
-			return
-		}
-		cachedBin = out
+		cachedBin, buildErr = buildBinary(repoRoot(tb))
 	})
 	if buildErr != nil {
 		tb.Fatalf("fakeclaude: build: %v", buildErr)
 	}
 	return cachedBin
+}
+
+// buildBinary is the testable core of Build. It picks a temp dir, runs
+// `go build`, and returns the output path or an error. Pulled out of the
+// sync.Once body so error branches are reachable by unit tests.
+func buildBinary(repo string) (string, error) {
+	dir, err := osMkdirTempShared()
+	if err != nil {
+		return "", err
+	}
+	out := filepath.Join(dir, "fakeclaude")
+	cmd := exec.Command("go", "build", "-o", out, "./internal/testkit/fakeclaude/cmd/fakeclaude")
+	cmd.Dir = repo
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return "", &buildFailure{err: err, output: string(output)}
+	}
+	return out, nil
 }
 
 type buildFailure struct {
