@@ -42,16 +42,16 @@ func System() Clock { return systemClock{} }
 
 type systemClock struct{}
 
-func (systemClock) Now() time.Time                          { return time.Now() }
-func (systemClock) Sleep(d time.Duration)                   { time.Sleep(d) }
-func (systemClock) After(d time.Duration) <-chan time.Time  { return time.After(d) }
-func (systemClock) NewTimer(d time.Duration) Timer          { return systemTimer{time.NewTimer(d)} }
-func (systemClock) NewTicker(d time.Duration) Ticker        { return systemTicker{time.NewTicker(d)} }
+func (systemClock) Now() time.Time                         { return time.Now() }
+func (systemClock) Sleep(d time.Duration)                  { time.Sleep(d) }
+func (systemClock) After(d time.Duration) <-chan time.Time { return time.After(d) }
+func (systemClock) NewTimer(d time.Duration) Timer         { return systemTimer{time.NewTimer(d)} }
+func (systemClock) NewTicker(d time.Duration) Ticker       { return systemTicker{time.NewTicker(d)} }
 
 type systemTimer struct{ t *time.Timer }
 
-func (s systemTimer) C() <-chan time.Time   { return s.t.C }
-func (s systemTimer) Stop() bool            { return s.t.Stop() }
+func (s systemTimer) C() <-chan time.Time        { return s.t.C }
+func (s systemTimer) Stop() bool                 { return s.t.Stop() }
 func (s systemTimer) Reset(d time.Duration) bool { return s.t.Reset(d) }
 
 type systemTicker struct{ t *time.Ticker }

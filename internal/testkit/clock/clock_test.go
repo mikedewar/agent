@@ -193,6 +193,43 @@ func TestFakeClock_ConcurrentWaitersRaceFree(t *testing.T) {
 	}
 }
 
+// TestFakeClock_TimerStopAndReset covers the Timer.Stop/Reset paths. Stop on
+// an active timer removes it from the schedule; Reset re-arms it; Stop on an
+// already-fired or already-stopped timer returns false.
+func TestFakeClock_TimerStopAndReset(t *testing.T) {
+	t.Parallel()
+	c := fakeclock.New(epoch)
+
+	tm := c.NewTimer(10 * time.Millisecond)
+	if !tm.Stop() {
+		t.Fatal("Stop on active timer returned false")
+	}
+	if tm.Stop() {
+		t.Fatal("Stop on already-stopped timer returned true")
+	}
+	c.Advance(100 * time.Millisecond)
+	select {
+	case v := <-tm.C():
+		t.Fatalf("stopped timer still fired at %v", v)
+	default:
+	}
+
+	if tm.Reset(5 * time.Millisecond) {
+		t.Fatal("Reset on stopped timer returned wasActive=true")
+	}
+	c.Advance(10 * time.Millisecond)
+	fire := recv(t, tm.C())
+	if want := epoch.Add(105 * time.Millisecond); !fire.Equal(want) {
+		t.Fatalf("reset timer fired at %v, want %v", fire, want)
+	}
+
+	// Reset on an active timer returns true.
+	tm2 := c.NewTimer(50 * time.Millisecond)
+	if !tm2.Reset(10 * time.Millisecond) {
+		t.Fatal("Reset on active timer returned false")
+	}
+}
+
 func recv(t *testing.T, ch <-chan time.Time) time.Time {
 	t.Helper()
 	select {

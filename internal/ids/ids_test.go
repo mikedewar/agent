@@ -47,3 +47,27 @@ func TestIDs_DeterministicSourceRepeatable(t *testing.T) {
 		t.Fatal("different seeds produced identical first NewID")
 	}
 }
+
+// TestIDs_SystemSourceProducesDistinctIDs covers the production source: it
+// returns 32-char hex IDs and two successive calls differ (collision
+// probability is 2^-128 — not a flake risk).
+func TestIDs_SystemSourceProducesDistinctIDs(t *testing.T) {
+	t.Parallel()
+	s := ids.System()
+	a := s.NewID()
+	b := s.NewID()
+	if len(a) != 32 {
+		t.Fatalf("len(NewID) = %d, want 32", len(a))
+	}
+	if a == b {
+		t.Fatalf("two successive NewID calls returned the same value %q", a)
+	}
+	buf := make([]byte, 32)
+	n, err := s.Read(buf)
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	if n != 32 {
+		t.Fatalf("Read returned n=%d, want 32", n)
+	}
+}

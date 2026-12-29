@@ -5,9 +5,9 @@ package clock
 
 import "time"
 
-func Now() time.Time                        { return time.Now() }
-func Sleep(d time.Duration)                 { time.Sleep(d) }
+func Now() time.Time                         { return time.Now() }
+func Sleep(d time.Duration)                  { time.Sleep(d) }
 func After(d time.Duration) <-chan time.Time { return time.After(d) }
-func NewTimer(d time.Duration) *time.Timer  { return time.NewTimer(d) }
+func NewTimer(d time.Duration) *time.Timer   { return time.NewTimer(d) }
 func NewTicker(d time.Duration) *time.Ticker { return time.NewTicker(d) }
-func Tick(d time.Duration) <-chan time.Time { return time.Tick(d) }
+func Tick(d time.Duration) <-chan time.Time  { return time.Tick(d) }
