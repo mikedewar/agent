@@ -28,7 +28,7 @@ type Scenario struct {
 
 // Event is a tagged union of the things fakeclaude can emit mid-turn.
 type Event struct {
-	Kind string `json:"kind"` // "assistant_text" | "tool_use" | "tool_result" | "sleep_ms"
+	Kind string `json:"kind"` // "assistant_text" | "tool_use" | "tool_result" | "sleep_ms" | "crash"
 
 	// AssistantText: the text to stream back inside a single assistant event.
 	Text string `json:"text,omitempty"`
@@ -40,6 +40,11 @@ type Event struct {
 	// SleepMs: wall-clock delay between events (used sparingly; most tests
 	// skip this to stay deterministic).
 	SleepMs int `json:"sleep_ms,omitempty"`
+
+	// CrashCode: exit code for a mid-stream crash event (kind="crash").
+	// Zero defaults to 139. The crash fires after any previous events have
+	// been emitted so tests see a half-finished turn.
+	CrashCode int `json:"crash_code,omitempty"`
 }
 
 // Outcome describes how the turn ends.
@@ -96,6 +101,8 @@ func (s *Scenario) Validate() error {
 			if e.SleepMs <= 0 {
 				return errEventField(i, "sleep_ms")
 			}
+		case "crash":
+			// CrashCode is optional; zero defaults to 139 in the fake.
 		default:
 			return errEventKind(i, e.Kind)
 		}
