@@ -94,7 +94,7 @@ func Start(tb testing.TB) *Shim {
 		tb.Fatalf("shimstub: listen %q: %v", sock, err)
 	}
 	s := &Shim{Socket: sock, tb: tb, ln: ln, dir: dir}
-	go s.serve()
+	go s.serve(ln)
 	tb.Cleanup(s.Close)
 	return s
 }
@@ -135,26 +135,28 @@ func (s *Shim) Calls() []Call {
 // Close stops the listener, severs every accepted connection, and
 // removes the socket's parent dir. Safe to call more than once.
 func (s *Shim) Close() {
-	if s.ln != nil {
-		_ = s.ln.Close()
-		s.ln = nil
-	}
 	s.mu.Lock()
+	ln := s.ln
+	s.ln = nil
 	conns := s.conns
 	s.conns = nil
+	dir := s.dir
+	s.dir = ""
 	s.mu.Unlock()
+	if ln != nil {
+		_ = ln.Close()
+	}
 	for _, c := range conns {
 		_ = c.Close()
 	}
-	if s.dir != "" {
-		_ = os.RemoveAll(s.dir)
-		s.dir = ""
+	if dir != "" {
+		_ = os.RemoveAll(dir)
 	}
 }
 
-func (s *Shim) serve() {
+func (s *Shim) serve(ln net.Listener) {
 	for {
-		c, err := s.ln.Accept()
+		c, err := ln.Accept()
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				return

@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"time"
@@ -25,23 +26,34 @@ func randID() string {
 }
 
 func main() {
-	scenarioPath := os.Getenv("FAKECLAUDE_SCENARIO")
+	os.Exit(run(os.Getenv, os.Stdout, os.Stderr))
+}
+
+// run is the testable core of main. Returns the intended exit code so the
+// caller can wrap it in os.Exit (or drive it from a unit test).
+// A return of -1 means a mid-stream crash has already called os.Exit itself.
+func run(getenv func(string) string, stdout, stderr io.Writer) int {
+	scenarioPath := getenv("FAKECLAUDE_SCENARIO")
 	if scenarioPath == "" {
-		fatal("FAKECLAUDE_SCENARIO not set")
+		fmt.Fprintln(stderr, "fakeclaude: FAKECLAUDE_SCENARIO not set")
+		return 2
 	}
 	raw, err := os.ReadFile(scenarioPath)
 	if err != nil {
-		fatal("read scenario: %v", err)
+		fmt.Fprintf(stderr, "fakeclaude: read scenario: %v\n", err)
+		return 2
 	}
 	var s scenario.Scenario
 	if err := json.Unmarshal(raw, &s); err != nil {
-		fatal("parse scenario: %v", err)
+		fmt.Fprintf(stderr, "fakeclaude: parse scenario: %v\n", err)
+		return 2
 	}
 	if err := s.Validate(); err != nil {
-		fatal("validate scenario: %v", err)
+		fmt.Fprintf(stderr, "fakeclaude: validate scenario: %v\n", err)
+		return 2
 	}
 
-	out := bufio.NewWriter(os.Stdout)
+	out := bufio.NewWriter(stdout)
 	defer out.Flush()
 
 	emit(out, map[string]any{
@@ -49,7 +61,7 @@ func main() {
 		"subtype":     "init",
 		"session_id":  s.SessionID,
 		"model":       firstNonEmpty(s.Model, "claude-fake"),
-		"cwd":         os.Getenv("PWD"),
+		"cwd":         getenv("PWD"),
 		"cli_version": firstNonEmpty(s.CLIVersion, "fake"),
 	})
 
@@ -86,7 +98,7 @@ func main() {
 					}},
 				},
 			})
-			result, isError := callShim(toolUseID, e.ToolName, e.ToolInput)
+			result, isError := callShim(getenv, toolUseID, e.ToolName, e.ToolInput)
 			emit(out, map[string]any{
 				"type":       "user",
 				"session_id": s.SessionID,
@@ -106,12 +118,17 @@ func main() {
 			// callShim above.
 		case "sleep_ms":
 			time.Sleep(time.Duration(e.SleepMs) * time.Millisecond)
+		case "crash":
+			code := e.CrashCode
+			if code == 0 {
+				code = 139
+			}
+			out.Flush()
+			os.Exit(code)
 		}
 	}
 
-	exit := emitOutcome(out, s)
-	out.Flush()
-	os.Exit(exit)
+	return emitOutcome(out, s)
 }
 
 // emitOutcome writes the terminal result event (or none, for a crash) and
@@ -171,8 +188,8 @@ func emitOutcome(out *bufio.Writer, s scenario.Scenario) int {
 
 // callShim dials FAKECLAUDE_MCP_SOCKET, calls the named tool and returns the
 // raw result (or the error message) plus a flag for the tool_result event.
-func callShim(id, name string, input map[string]any) (any, bool) {
-	sock := os.Getenv("FAKECLAUDE_MCP_SOCKET")
+func callShim(getenv func(string) string, id, name string, input map[string]any) (any, bool) {
+	sock := getenv("FAKECLAUDE_MCP_SOCKET")
 	if sock == "" {
 		return map[string]any{"error": "FAKECLAUDE_MCP_SOCKET not set"}, true
 	}
