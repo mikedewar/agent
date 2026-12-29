@@ -1,0 +1,6 @@
+@prefix ex: <http://example.org/> .
+
+ex:thing ex:int 42 .
+ex:thing ex:decimal 3.14 .
+ex:thing ex:double 1.0e10 .
+ex:thing ex:neg -17 .

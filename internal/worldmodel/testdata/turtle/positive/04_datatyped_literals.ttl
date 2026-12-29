@@ -1,0 +1,7 @@
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:thing ex:count "42"^^xsd:integer .
+ex:thing ex:price "9.99"^^xsd:decimal .
+ex:thing ex:when "2026-12-28T10:00:00Z"^^xsd:dateTime .
+ex:thing ex:active "true"^^xsd:boolean .

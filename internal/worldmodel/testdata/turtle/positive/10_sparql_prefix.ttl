@@ -1,0 +1,5 @@
+PREFIX ex: <http://example.org/>
+BASE <http://example.org/base/>
+
+ex:alice ex:knows ex:bob .
+<rel> ex:prop "value" .

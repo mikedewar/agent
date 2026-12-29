@@ -1,0 +1,4 @@
+@prefix ex: <http://example.org/> .
+
+ex:thing ex:active true .
+ex:thing ex:deleted false .
