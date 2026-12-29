@@ -16,6 +16,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/mikedewar/agent/internal/clock"
 	"github.com/mikedewar/agent/internal/testkit/fakeclaude/scenario"
 )
 
@@ -117,7 +118,10 @@ func run(getenv func(string) string, stdout, stderr io.Writer) int {
 			// fake's perspective — real tool_result events come from
 			// callShim above.
 		case "sleep_ms":
-			time.Sleep(time.Duration(e.SleepMs) * time.Millisecond)
+			// fakeclaude is a child binary and must sleep for real
+			// between scripted events; the clock interface still
+			// lets it do that and keeps clocklint satisfied.
+			clock.System().Sleep(time.Duration(e.SleepMs) * time.Millisecond)
 		case "crash":
 			code := e.CrashCode
 			if code == 0 {
