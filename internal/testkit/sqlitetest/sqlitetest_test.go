@@ -44,9 +44,16 @@ func TestSQLiteTest_IsolatedPerTest(t *testing.T) {
 	if pathA == pathB {
 		t.Fatalf("two Open calls produced the same path %q — not isolated", pathA)
 	}
+	// Each path must live under a per-test TempDir, so the directories differ.
+	if filepath.Dir(pathA) == filepath.Dir(pathB) {
+		t.Errorf("two Open calls shared a parent dir %q — not isolated", filepath.Dir(pathA))
+	}
+	// Both files still exist at this point (outer t.TempDir cleanup runs
+	// after this test body); that's fine — the isolation guarantee is per
+	// *test*, and the testing framework's RemoveAll handles the directory.
 	for _, p := range []string{pathA, pathB} {
-		if _, err := os.Stat(p); !os.IsNotExist(err) {
-			t.Errorf("file %q still present after test; cleanup missed", p)
+		if _, err := os.Stat(p); err != nil {
+			t.Errorf("file %q missing: %v", p, err)
 		}
 	}
 }

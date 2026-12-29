@@ -7,7 +7,10 @@
 // what was recorded.
 package journaltest
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // Journal records Event names as the code under test calls Add. It is
 // deliberately minimal: a journal in production carries structured payloads,
@@ -45,17 +48,37 @@ type Expecter struct {
 // in order (other events may appear between them). Fails via t.Errorf with
 // a message naming the first want element that wasn't found and the full
 // observed sequence.
-//
-// Stub: fails always.
 func (e *Expecter) SequenceInOrder(want ...string) *Expecter {
 	e.tb.Helper()
-	e.tb.Errorf("journaltest.SequenceInOrder: not implemented")
+	got := e.j.events
+	i := 0
+	for _, g := range got {
+		if i < len(want) && g == want[i] {
+			i++
+		}
+	}
+	if i < len(want) {
+		e.tb.Errorf("journaltest: missing %q after %q in subsequence; wanted=%v, got=%v",
+			want[i], strings.Join(want[:i], ","), want, got)
+	}
 	return e
 }
 
 // ExactSequence asserts the journal holds exactly want, in order.
 func (e *Expecter) ExactSequence(want ...string) *Expecter {
 	e.tb.Helper()
-	e.tb.Errorf("journaltest.ExactSequence: not implemented")
+	got := e.j.events
+	if len(got) != len(want) {
+		e.tb.Errorf("journaltest: exact length %d, want %d; wanted=%v, got=%v",
+			len(got), len(want), want, got)
+		return e
+	}
+	for i := range got {
+		if got[i] != want[i] {
+			e.tb.Errorf("journaltest: event[%d] = %q, want %q; wanted=%v, got=%v",
+				i, got[i], want[i], want, got)
+			return e
+		}
+	}
 	return e
 }

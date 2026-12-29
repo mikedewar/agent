@@ -2,7 +2,7 @@
 // crash.Point("after_wm_commit") at places where tests want to simulate a
 // mid-operation kill. In the default build the Point call is a no-op and
 // costs nothing. Under the `crashtest` build tag, the Point function is
-// replaced by a lookup that will os.Exit(1) when its name matches the one
+// replaced by a lookup that will os.Exit when its name matches the one
 // set by SetArmed.
 //
 // This keeps the rule: production code never sees crash-injection logic.
@@ -21,17 +21,6 @@ import (
 	"testing"
 )
 
-// Point is called at an injection site in production code. In the default
-// build this is a no-op. Compile with -tags=crashtest to enable killing.
-//
-// Stub: always no-op in this file; the active build-tag version lives in
-// crash_test_armed.go.
-func Point(name string) { _ = name }
-
-// SetArmed arms the registry to kill when Point(name) is reached. Only
-// honoured under the crashtest build tag.
-func SetArmed(name string) { _ = name }
-
 // Harness drives a child binary that calls crash.Point. RunToPoint starts
 // the binary with FAULT_POINT=name and expects a non-zero exit when the
 // point fires; Restart runs it again with no fault for recovery.
@@ -48,24 +37,27 @@ func NewHarness(tb testing.TB, binPath string) *Harness {
 
 // RunToPoint runs the binary with FAULT_POINT=name and asserts that the
 // process exited non-zero. Returns the combined stdout/stderr output.
-//
-// Stub.
 func (h *Harness) RunToPoint(name string, args ...string) []byte {
 	h.tb.Helper()
-	h.tb.Fatalf("crash.Harness.RunToPoint: not implemented")
-	_ = args
-	return nil
+	cmd := h.command(name, args)
+	out, err := cmd.CombinedOutput()
+	if err == nil {
+		h.tb.Errorf("crash.Harness.RunToPoint: %s with FAULT_POINT=%s exited 0; expected non-zero\n%s",
+			h.binPath, name, out)
+	}
+	return out
 }
 
 // Restart runs the same binary with no fault point armed and asserts exit
 // code 0. Returns combined output.
-//
-// Stub.
 func (h *Harness) Restart(args ...string) []byte {
 	h.tb.Helper()
-	h.tb.Fatalf("crash.Harness.Restart: not implemented")
-	_ = args
-	return nil
+	cmd := h.command("", args)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		h.tb.Errorf("crash.Harness.Restart: %s exited non-zero: %v\n%s", h.binPath, err, out)
+	}
+	return out
 }
 
 // command is a build-tag-independent helper that returns a *exec.Cmd with

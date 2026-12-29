@@ -28,12 +28,12 @@ var (
 // Quarantine marks the current test as quarantined under the named issue,
 // with a hard deadline (ISO date). The test is skipped with a message that
 // includes the issue and deadline; a record is added to the registry.
-//
-// Stub: does nothing in this state; the test verifies the record is
-// written.
 func Quarantine(tb testing.TB, issue, deadline string) {
 	tb.Helper()
-	_, _, _ = tb, issue, deadline
+	mu.Lock()
+	records = append(records, Record{Test: tb.Name(), Issue: issue, Deadline: deadline})
+	mu.Unlock()
+	tb.Skipf("quarantined: %s (deadline %s)", issue, deadline)
 }
 
 // Records returns a snapshot of the registry.

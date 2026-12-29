@@ -61,7 +61,12 @@ func TestNATSTest_AssertionsDetectMismatch(t *testing.T) {
 	if err := m.Nak(); err != nil {
 		t.Fatalf("nak: %v", err)
 	}
-	// Give the server a moment to count the redelivery.
+	// Second fetch forces the server to count this message as redelivered.
+	// Leave it unacked so NumRedelivered stays > 0 for the assertions below.
+	time.Sleep(50 * time.Millisecond)
+	if _, err := cons.Next(jetstream.FetchMaxWait(1 * time.Second)); err != nil {
+		t.Fatalf("fetch after nak: %v", err)
+	}
 	time.Sleep(50 * time.Millisecond)
 
 	t.Run("MessageCount", func(t *testing.T) {

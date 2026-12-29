@@ -106,6 +106,13 @@ func main() {
 			// callShim above.
 		case "sleep_ms":
 			time.Sleep(time.Duration(e.SleepMs) * time.Millisecond)
+		case "crash":
+			code := e.CrashCode
+			if code == 0 {
+				code = 139
+			}
+			out.Flush()
+			os.Exit(code)
 		}
 	}
 

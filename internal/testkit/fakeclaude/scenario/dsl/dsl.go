@@ -36,9 +36,21 @@ func (s *Script) Turn() *Turn {
 	return t
 }
 
-// Turns realises each Turn into a scenario.Scenario. Stub: returns nil until
-// the implementation lands.
-func (s *Script) Turns() []scenario.Scenario { return nil }
+// Turns realises each Turn into a scenario.Scenario.
+func (s *Script) Turns() []scenario.Scenario {
+	out := make([]scenario.Scenario, 0, len(s.turns))
+	for _, t := range s.turns {
+		events := append([]scenario.Event(nil), t.events...)
+		out = append(out, scenario.Scenario{
+			CLIVersion: s.cliVer,
+			SessionID:  s.sessionID,
+			Model:      s.model,
+			Events:     events,
+			Outcome:    t.outcome,
+		})
+	}
+	return out
+}
 
 // Turn is one turn in a Script. Each method appends an event or sets the
 // outcome. Methods return *Turn for chaining; End returns the parent Script
