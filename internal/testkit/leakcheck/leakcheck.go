@@ -72,7 +72,7 @@ type goleakState struct {
 }
 
 var (
-	goleakMu    sync.Mutex
+	goleakMu     sync.Mutex
 	goleakState_ map[testing.TB]*goleakState = map[testing.TB]*goleakState{}
 )
 
