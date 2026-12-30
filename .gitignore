@@ -1,6 +1,7 @@
-# Design doc working copies (the canonical v1.11 is checked in under docs/)
+# Design doc working copies (the canonical doc is checked in under docs/)
 /go-agent-harness-design-*.typ
 /IMPLEMENTATION_PLAN.md
+docs/*.pdf
 
 # Go build outputs
 /bin/

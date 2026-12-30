@@ -1,6 +1,6 @@
 # Acceptance matrix
 
-Every acceptance criterion in [`docs/go-agent-harness-design-v1.11.typ`](go-agent-harness-design-v1.11.typ) § _Acceptance criteria_ maps to one or more named tests. CI runs `go run ./tools/acceptance` on every PR; it fails if:
+Every acceptance criterion in [`docs/design-v1.12.typ`](design-v1.12.typ) § _Acceptance criteria_ maps to one or more named tests. CI runs `go run ./tools/acceptance` on every PR; it fails if:
 
 - any criterion from the design doc has no matching row,
 - any referenced L0/L1 test does not exist or did not pass in the run,
@@ -30,11 +30,11 @@ Rows reference the phase that will deliver the tests. The issue column points at
 | RX-10 | Routing and Rex | Responses and observable events can be recovered after a temporary client/network disconnection using durable identifiers or cursors. |  | L1 | #30 | pending |
 | RX-11 | Routing and Rex | Backend services, Claude Code and all authoritative session data can be deployed on a headless Raspberry Pi/Linux host independently of Rex. |  | L2 | #47 | pending |
 | RX-12 | Routing and Rex | Responses can be correlated with the originating Rex conversation. |  | L1 | #29 | pending |
-| WM-1 | World model | Each session has one authoritative OWL/RDF Turtle world model stored in SQLite. |  | L1 | phase 2 | pending |
+| WM-1 | World model | Each session has one authoritative RDF/Turtle world model stored in SQLite, with constraints expressed as SHACL shapes. |  | L1 | phase 2 | pending |
 | WM-2 | World model | Every turn assesses and, where necessary, validates and commits a world-model revision before completion. |  | L1 | phase 2 | pending |
 | WM-3 | World model | The journal records model revision changes and can reconcile crashes with SQLite. |  | L1 | phase 2 | pending |
-| WM-4 | World model | The Rex ontology inspector is read-only, expandable, live-updating and follows the inspected session independently of chat routing. |  | L1 | #44 | pending |
-| WM-5 | World model | Asserted and inferred relationships are distinguishable; relationship selection navigates to the related entity. |  | L1 | #44 | pending |
+| WM-4 | World model | The Rex world-model inspector is read-only, expandable, live-updating and follows the inspected session independently of chat routing. |  | L1 | #44 | pending |
+| WM-5 | World model | Relationship selection navigates to the related entity, expanding the relevant branches. |  | L1 | #44 | pending |
 | RI-1 | Rex interface | The main chat is the only user interaction point for sending messages. |  | L4 | #46 | pending |
 | RI-2 | Rex interface | Automatic routing and persistent manual session pinning are supported. |  | L1 | #31 | pending |
 | RI-3 | Rex interface | Session inspection is read-only and shows a live execution timeline. |  | L1 | #43 | pending |
@@ -65,6 +65,12 @@ Rows reference the phase that will deliver the tests. The issue column points at
 | AD-4 | Administration | Quota state and recovery timing are visible. |  | L1 | #40 | pending |
 | AD-5 | Administration | Scheduled messages can be inspected and managed. |  | L1 | #40 | pending |
 | AD-6 | Administration | Administrative actions are audited. |  | L1 | #38 | pending |
+| BT-1 | Backend topology | The backend runs as separate systemd-managed processes (`api`, `router`, `worker`, `scheduler`, `admin`) built from one `agentd` binary, alongside a standalone `nats-server`. |  | L2 | #53 | pending |
+| BT-2 | Backend topology | Each service communicates with others only through NATS, except where a read-only SQLite file is explicitly owned by one service and opened read-only by another. |  | L2 | #53 | pending |
+| BT-3 | Backend topology | Restarting any single service does not lose durable work or require restarting the others. |  | L2 | #53 | pending |
+| NA-1 | Network and auth | The client API listens only on the Tailscale interface and presents a Tailscale-issued HTTPS certificate. |  | L2 | #53 | pending |
+| NA-2 | Network and auth | Clients authenticate with a per-client bearer token stored in the Rex host's secure storage; admin UI uses separate credentials. |  | L2 | #53 | pending |
+| NA-3 | Network and auth | NATS/JetStream, SQLite files and session workspaces are not reachable from the Rex host over the tailnet. |  | L2 | #53 | pending |
 | RE-1 | Reliability | Restarting a session does not lose its inbox. |  | L2 | #34 | pending |
 | RE-2 | Reliability | Restarting the router does not lose ingress messages. |  | L2 | #50 | pending |
 | RE-3 | Reliability | Restarting the scheduler does not lose schedules. |  | L2 | #35 | pending |
