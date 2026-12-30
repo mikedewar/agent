@@ -82,6 +82,10 @@ test-nightly: ## L2-slow + chaos + extended fuzz (Pi systemd timer; wired by #58
 	@exit 1
 
 .PHONY: test-realclaude
-test-realclaude: ## L3 canary against the real Claude CLI (wired by #57).
-	@echo "test-realclaude: wired by issue #57"
-	@exit 1
+test-realclaude: ## L3 canary against the real Claude CLI.
+	@if [ -z "$$CLAUDE_CONFIG_DIR" ]; then \
+		echo "test-realclaude: CLAUDE_CONFIG_DIR must be set to an isolated config dir"; \
+		echo "  (refuses to run against the agent's own ~/.claude)"; \
+		exit 2; \
+	fi
+	go test -tags realclaude -count=1 ./internal/claudecode/...
