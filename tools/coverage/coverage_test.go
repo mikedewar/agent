@@ -286,6 +286,42 @@ func TestThresholds_MinFor(t *testing.T) {
 	}
 }
 
+// The Default() exempt list skips cmd/* wiring under the 30-line cap
+// AND the CLI wrappers of each tool. Narrowing an exemption after
+// landing the library tests must be visible here — a future refactor
+// that accidentally broadens `/tools/recordfixtures` back to the whole
+// package would silently ungate the library, which is exactly the
+// drift this test guards against (see issue #57).
+func TestDefault_ExemptsCoverCmdWrappersAndNotLibraries(t *testing.T) {
+	th := coverage.Default()
+
+	// CLI wrappers must be exempt.
+	exempt := []string{
+		"github.com/mikedewar/agent/cmd/agentd",
+		"github.com/mikedewar/agent/tools/lint/clocklint/cmd/clocklint",
+		"github.com/mikedewar/agent/tools/coverage/cmd/coverage",
+		"github.com/mikedewar/agent/tools/recordfixtures/cmd/recordfixtures",
+		"github.com/mikedewar/agent/tools/canary/cmd/canary",
+		"github.com/mikedewar/agent/internal/testkit/fakeclaude/cmd/fakeclaude",
+	}
+	for _, p := range exempt {
+		if !th.IsExempt(p) {
+			t.Errorf("IsExempt(%q) = false, want true (cmd/wrapper must be exempt)", p)
+		}
+	}
+
+	// Libraries of the same tools must NOT be exempt — they are gated.
+	gated := []string{
+		"github.com/mikedewar/agent/tools/recordfixtures",
+		"github.com/mikedewar/agent/tools/canary",
+	}
+	for _, p := range gated {
+		if th.IsExempt(p) {
+			t.Errorf("IsExempt(%q) = true, want false (library must be gated)", p)
+		}
+	}
+}
+
 func hasViolation(vs []coverage.Violation, pkg, kind string) bool {
 	for _, v := range vs {
 		if v.Package == pkg && v.Kind == kind {
