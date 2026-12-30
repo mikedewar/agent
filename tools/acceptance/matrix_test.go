@@ -112,7 +112,7 @@ func TestMatrix_RejectsMalformedRow(t *testing.T) {
 // each one, keyed by the criterion text under its section header.
 func TestMatrix_EveryDesignDocCriterionHasARow(t *testing.T) {
 	t.Parallel()
-	criteria, err := acceptance.ExtractDesignDocCriteria(filepath.Join("..", "..", "docs", "go-agent-harness-design-v1.11.typ"))
+	criteria, err := acceptance.ExtractDesignDocCriteria(filepath.Join("..", "..", "docs", "design-v1.12.typ"))
 	if err != nil {
 		t.Fatalf("ExtractDesignDocCriteria: %v", err)
 	}

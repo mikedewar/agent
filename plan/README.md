@@ -1,6 +1,6 @@
 # Implementation plan
 
-Derived from the Go Agent Harness architecture design document v1.11 ([`docs/go-agent-harness-design-v1.11.typ`](../docs/go-agent-harness-design-v1.11.typ), 27 Dec 2026). Plan date: 28 Dec 2026.
+Derived from the Go Agent Harness architecture design document v1.12 ([`docs/design-v1.12.typ`](../docs/design-v1.12.typ), 30 Dec 2026). Plan date: 28 Dec 2026.
 
 ## Contents
 
@@ -8,10 +8,9 @@ Derived from the Go Agent Harness architecture design document v1.11 ([`docs/go-
 - [Testing strategy](testing-strategy.md): test first, coverage gates, regression protection, test levels and harness
 - [Architecture & component designs](architecture.md)
 - [Phased delivery](#phased-delivery)
-- [Decisions taken in addition to / instead of v1.11](#decisions-taken-in-addition-to--instead-of-v111)
+- [Decisions taken in v1.12](#decisions-taken-in-v112)
 - [Repository layout](#repository-layout)
 - [Risks and open items](#risks-and-open-items)
-- [Design-doc changes to make (v1.12)](#design-doc-changes-to-make-v112)
 
 ## Phased delivery
 
@@ -31,7 +30,7 @@ Each phase ends with its listed tests green. Testing is test first throughout, w
 | 9 | [Full Rex workspace](phase-09-full-rex-workspace.md) |
 | 10 | [Hardening & Pi deployment](phase-10-hardening-and-deployment.md) |
 
-## Decisions taken in addition to / instead of v1.11
+## Decisions taken in v1.12
 
 | # | Topic | Decision | Effect on the design doc |
 |---|---|---|---|
@@ -107,8 +106,3 @@ Core libraries: `github.com/nats-io/nats.go` (+ `jetstream` package), `github.co
 6. **Stream count on the Pi:** 2 streams per session; S3 measures memory and file-handle cost.
 7. **SQLite across processes:** mitigated by one writer service per DB file (A5).
 
-## Design-doc changes to make (v1.12)
-- Replace OWL with RDF + SHACL throughout (cover, principle 13, technology table, world-model chapter, ontology pane, persistence, acceptance criteria). Remove the asserted/inferred and reasoner requirements.
-- State that the harness owns conversation state and rebuilds the prompt each turn.
-- Add the world-model and scheduling tools to the tool table, and the added subjects (A2).
-- Specify the process topology (D6), network/auth (D7) and the Rex pane implementation (D5).

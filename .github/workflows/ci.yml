@@ -170,8 +170,48 @@ jobs:
           go run ./tools/acceptance/cmd/acceptance \
             -matrix docs/acceptance-matrix.md \
             -results /tmp/go-test.json \
-            -design-doc docs/go-agent-harness-design-v1.11.typ \
+            -design-doc docs/design-v1.12.typ \
             -recorded tools/acceptance/testdata/recorded
+
+  typst:
+    name: typst compile (design doc)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install typst
+        run: |
+          curl -fsSL -o /tmp/typst.tar.xz \
+            https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz
+          mkdir -p /tmp/typst
+          tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1
+          sudo install /tmp/typst/typst /usr/local/bin/typst
+          typst --version
+      - name: typst compile docs/design-v1.12.typ
+        run: typst compile docs/design-v1.12.typ
+      - name: upload design PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-v1.12
+          path: docs/design-v1.12.pdf
+          if-no-files-found: error
+          retention-days: 14
+
+  linkcheck:
+    name: linkcheck (docs + plan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --offline
+            --include-fragments
+            docs/**/*.md
+            plan/**/*.md
+            README.md
+          fail: true
 
   build:
     name: cross-build
