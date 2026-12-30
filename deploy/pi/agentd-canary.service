@@ -1,0 +1,39 @@
+[Unit]
+Description=agentd L3 canary (real-CLI stream-json drift check)
+Documentation=https://github.com/mikedewar/agent/issues/57
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# The canary MUST run against an isolated CLAUDE_CONFIG_DIR so it can
+# never mutate the agent's own ~/.claude. The service file bakes that
+# in; the binary itself refuses to run if -config-dir is empty.
+Environment=CLAUDE_CONFIG_DIR=%h/.cache/agentd-canary/claude
+# Make sure the isolated dir exists; the CLI will populate it on first
+# run under this systemd user service.
+ExecStartPre=/bin/mkdir -p %h/.cache/agentd-canary/claude
+# Resolve `canary` through PATH so the service file validates under
+# systemd-analyze without requiring the binary to exist at build time.
+# The installer (deploy/pi/install.sh, #58) drops the binary in %h/bin
+# and extends the user PATH.
+ExecStart=/usr/bin/env canary \
+  -config-dir %h/.cache/agentd-canary/claude \
+  -fixture-root %h/src/agent/internal/claudecode/testdata \
+  -cli-version 2.1.220 \
+  -budget 20 \
+  -timeout 10m
+
+# Never retry; the point of the budget is that one run = one invocation
+# per scenario. Loop guard belongs in the timer, not the service.
+Restart=no
+
+# Hard wall-clock cap in case the CLI wedges.
+TimeoutStartSec=15min
+
+# Harden: no new privileges, read-only root, ephemeral tmp.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.cache/agentd-canary
+PrivateTmp=yes

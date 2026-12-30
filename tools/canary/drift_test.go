@@ -53,9 +53,9 @@ func TestDrift_DetectsAddedRemovedChangedFields(t *testing.T) {
 	}
 
 	want := map[string]ChangeKind{
-		"event[0].model":      ChangeRemoved,
-		"event[0].new_knob":   ChangeAdded,
-		"event[2].num_turns":  ChangeTypeChanged,
+		"event[0].model":     ChangeRemoved,
+		"event[0].new_knob":  ChangeAdded,
+		"event[2].num_turns": ChangeTypeChanged,
 	}
 	got := map[string]ChangeKind{}
 	for _, c := range changes {
@@ -113,6 +113,83 @@ func TestDrift_DetectsNestedFieldChange(t *testing.T) {
 	if !found {
 		t.Errorf("expected event[1].message.content[0].annotations:added, got:\n%s",
 			formatChanges(changes))
+	}
+}
+
+// Fresh stream shorter than fixture: array-length change inside a
+// content[] must be reported with a per-element path, not lost.
+func TestDrift_DetectsArrayShrink(t *testing.T) {
+	// fixture has content[0] AND content[1]; fresh has only content[0].
+	fixture := `{"type":"assistant","message":{"content":[{"type":"text","text":"a"},{"type":"text","text":"b"}]}}` + "\n"
+	fresh := `{"type":"assistant","message":{"content":[{"type":"text","text":"a"}]}}` + "\n"
+	changes, err := Diff([]byte(fixture), []byte(fresh))
+	if err != nil {
+		t.Fatalf("Diff: %v", err)
+	}
+	var found bool
+	for _, c := range changes {
+		if c.Path == "event[0].message.content[1]" && c.Kind == ChangeRemoved {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("expected content[1]:removed, got:\n%s", formatChanges(changes))
+	}
+}
+
+// Invalid JSON on either side must surface as an error with the line
+// number — the canary needs enough context to debug a broken fixture
+// or a malformed CLI output.
+func TestDrift_FixtureInvalidJSON(t *testing.T) {
+	_, err := Diff([]byte("not json\n"), []byte(streamA))
+	if err == nil {
+		t.Fatalf("Diff with invalid fixture must fail")
+	}
+	if !strings.Contains(err.Error(), "fixture") {
+		t.Errorf("err = %v, want 'fixture' prefix", err)
+	}
+}
+
+func TestDrift_FreshInvalidJSON(t *testing.T) {
+	_, err := Diff([]byte(streamA), []byte("not json\n"))
+	if err == nil {
+		t.Fatalf("Diff with invalid fresh must fail")
+	}
+	if !strings.Contains(err.Error(), "fresh") {
+		t.Errorf("err = %v, want 'fresh' prefix", err)
+	}
+}
+
+// Empty streams must not panic and must not report drift.
+func TestDrift_EmptyStreams(t *testing.T) {
+	changes, err := Diff(nil, nil)
+	if err != nil {
+		t.Fatalf("Diff empty: %v", err)
+	}
+	if len(changes) != 0 {
+		t.Errorf("empty-vs-empty must not drift, got %d", len(changes))
+	}
+}
+
+// jsonType must handle every value the CLI can emit, including bools
+// and nulls which show up in is_error / turns fields.
+func TestDrift_DetectsBoolAndNullTypeChange(t *testing.T) {
+	fixture := `{"a":true,"b":null}` + "\n"
+	fresh := `{"a":"true","b":false}` + "\n"
+	changes, err := Diff([]byte(fixture), []byte(fresh))
+	if err != nil {
+		t.Fatalf("Diff: %v", err)
+	}
+	// Both fields change type; both must be reported.
+	kinds := map[string]ChangeKind{}
+	for _, c := range changes {
+		kinds[c.Path] = c.Kind
+	}
+	if kinds["event[0].a"] != ChangeTypeChanged {
+		t.Errorf("event[0].a kind = %q, want type-changed", kinds["event[0].a"])
+	}
+	if kinds["event[0].b"] != ChangeTypeChanged {
+		t.Errorf("event[0].b kind = %q, want type-changed", kinds["event[0].b"])
 	}
 }
 

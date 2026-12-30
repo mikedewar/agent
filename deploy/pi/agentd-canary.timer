@@ -1,0 +1,14 @@
+[Unit]
+Description=Weekly trigger for the agentd L3 canary
+Documentation=https://github.com/mikedewar/agent/issues/57
+Requires=agentd-canary.service
+
+[Timer]
+# Weekly on Monday 09:00 UK time. RandomizedDelaySec spreads the hit
+# so re-recording bursts don't all land in the same minute.
+OnCalendar=Mon *-*-* 09:00:00
+RandomizedDelaySec=30m
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

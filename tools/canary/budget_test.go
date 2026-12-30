@@ -68,6 +68,16 @@ func TestBudget_ContextCancellation(t *testing.T) {
 	}
 }
 
+// Limit is exposed for the canary CLI to print on completion; a
+// trivial getter but worth a test so the wiring doesn't silently
+// swap it for Remaining() under a refactor.
+func TestBudget_Limit(t *testing.T) {
+	b := NewBudget(7)
+	if got := b.Limit(); got != 7 {
+		t.Errorf("Limit() = %d, want 7", got)
+	}
+}
+
 // Budget is safe under sequential use (the L3 suite runs sequentially
 // per testing-strategy.md, so we don't require concurrency); but a
 // simple "spend N at once" API lets the canary pre-reserve a batch.

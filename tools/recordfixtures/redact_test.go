@@ -89,6 +89,72 @@ func TestRecorder_RedactsSecrets(t *testing.T) {
 	}
 }
 
+// Non-string / non-numeric field values must pass through untouched;
+// the redactor keys off the FIELD NAME only, so if the CLI changes a
+// scalar to an object we want the drift detector to see the change,
+// not a redactor crash.
+func TestRedact_WrongTypeFallthrough(t *testing.T) {
+	// session_id as a number (not a string) must NOT be rewritten to
+	// FixedSessionID — the shape has changed and the canary should spot it.
+	in := []byte(`{"session_id":42,"timestamp":null,"cwd":123,"resetsAt":"not a number"}` + "\n")
+	out, err := RedactStream(in)
+	if err != nil {
+		t.Fatalf("RedactStream: %v", err)
+	}
+	s := string(out)
+	for _, want := range []string{`"session_id":42`, `"timestamp":null`, `"cwd":123`, `"resetsAt":"not a number"`} {
+		if !strings.Contains(s, want) {
+			t.Errorf("wrong-type value changed by redactor: want %q in %s", want, s)
+		}
+	}
+}
+
+// memory_paths is a map — zero it to the canonical fixture shape so
+// paths like /home/mikedewar/.claude/memory never leak into test data.
+func TestRedact_MemoryPathsZeroed(t *testing.T) {
+	in := []byte(`{"memory_paths":{"auto":"/home/mikedewar/.claude/memory","project":"/tmp"}}` + "\n")
+	out, err := RedactStream(in)
+	if err != nil {
+		t.Fatalf("RedactStream: %v", err)
+	}
+	s := string(out)
+	if !strings.Contains(s, `"memory_paths":{"auto":"/fixture/memory/"}`) {
+		t.Errorf("memory_paths not zeroed: %s", s)
+	}
+	if strings.Contains(s, "/home/mikedewar") {
+		t.Errorf("host path leaked: %s", s)
+	}
+}
+
+// resetsAt arrives as json.Number if the caller used a Decoder with
+// UseNumber. We don't use one, but a future refactor might; the
+// json.Number branch must still redact.
+func TestRedact_ResetsAtJSONNumber(t *testing.T) {
+	// Feed redactValue a map with a json.Number directly, so we bypass
+	// Unmarshal's default float64. This is the branch the main unit
+	// test can't easily hit through RedactStream.
+	val := map[string]any{
+		"resetsAt": json.Number("1735566000"),
+	}
+	out := redactField("resetsAt", val["resetsAt"])
+	if out != FixedResetsAt {
+		t.Errorf("json.Number not redacted: got %v (%T), want %d", out, out, FixedResetsAt)
+	}
+}
+
+// IDs that do NOT match msg_* or toolu_* prefixes must be preserved —
+// e.g. "mcp_1" from an MCP tool handshake.
+func TestRedact_IDPreservesNonMatchingPrefix(t *testing.T) {
+	in := []byte(`{"id":"other_id_123"}` + "\n")
+	out, err := RedactStream(in)
+	if err != nil {
+		t.Fatalf("RedactStream: %v", err)
+	}
+	if !strings.Contains(string(out), `"id":"other_id_123"`) {
+		t.Errorf("non-matching id prefix was wrongly redacted: %s", out)
+	}
+}
+
 // Redaction is idempotent: redacting an already-redacted fixture
 // returns a byte-identical result. The weekly canary relies on this
 // so a drift diff only fires on CLI-shape changes, not on redactor
