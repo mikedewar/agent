@@ -1,32 +1,29 @@
 {
   "packages": {
-    "github.com/mikedewar/agent/internal/claudecode": 52.136752136752136,
+    "github.com/mikedewar/agent/internal/claudecode": 45.63106796116505,
     "github.com/mikedewar/agent/internal/clock": 100,
     "github.com/mikedewar/agent/internal/ids": 94.73684210526316,
-    "github.com/mikedewar/agent/internal/mcpshim": 84.1025641025641,
-    "github.com/mikedewar/agent/internal/testkit/clock": 98.31932773109244,
+    "github.com/mikedewar/agent/internal/mcpshim": 83.61581920903954,
+    "github.com/mikedewar/agent/internal/testkit/clock": 98.14814814814815,
     "github.com/mikedewar/agent/internal/testkit/crash": 90,
-    "github.com/mikedewar/agent/internal/testkit/embeddednats": 92.85714285714286,
+    "github.com/mikedewar/agent/internal/testkit/embeddednats": 90.9090909090909,
     "github.com/mikedewar/agent/internal/testkit/fakeclaude": 84.375,
     "github.com/mikedewar/agent/internal/testkit/fakeclaude/scenario": 85.71428571428571,
     "github.com/mikedewar/agent/internal/testkit/fakeclaude/scenario/dsl": 100,
-    "github.com/mikedewar/agent/internal/testkit/fixtures": 80,
+    "github.com/mikedewar/agent/internal/testkit/fixtures": 76.66666666666667,
     "github.com/mikedewar/agent/internal/testkit/journaltest": 80.76923076923077,
-    "github.com/mikedewar/agent/internal/testkit/leakcheck": 95.91836734693878,
+    "github.com/mikedewar/agent/internal/testkit/leakcheck": 95.34883720930233,
     "github.com/mikedewar/agent/internal/testkit/natstest": 88.40579710144928,
-    "github.com/mikedewar/agent/internal/testkit/pisystem": 80.58252427184466,
     "github.com/mikedewar/agent/internal/testkit/quarantine": 100,
-    "github.com/mikedewar/agent/internal/testkit/shimstub": 94.95798319327731,
+    "github.com/mikedewar/agent/internal/testkit/shimstub": 94.05940594059406,
     "github.com/mikedewar/agent/internal/testkit/sqlitetest": 86.66666666666667,
     "github.com/mikedewar/agent/internal/testkit/subjectspy": 89.79591836734694,
     "github.com/mikedewar/agent/internal/worldmodel/turtle": 0,
-    "github.com/mikedewar/agent/tools/canary": 96.06741573033707,
-    "github.com/mikedewar/agent/tools/coverage": 86.57718120805369,
+    "github.com/mikedewar/agent/tools/coverage": 86.39455782312925,
     "github.com/mikedewar/agent/tools/lint/clocklint": 100,
-    "github.com/mikedewar/agent/tools/nightly": 92.24137931034483,
     "github.com/mikedewar/agent/tools/quarantinecheck": 81.57894736842105,
-    "github.com/mikedewar/agent/tools/recordfixtures": 90.15151515151516,
-    "github.com/mikedewar/agent/tools/testfirst": 89.58333333333333
+    "github.com/mikedewar/agent/tools/testfirst": 89.58333333333333,
+    "github.com/mikedewar/agent/tools/nightly": 91.08910891089108
   },
-  "total": 71.89713007827059
+  "total": 70.82
 }

@@ -123,4 +123,3 @@ func runSuite(ctx context.Context, clk clock.Clock, name string, argv []string) 
 	res.Passed = 1
 	return res
 }
-
