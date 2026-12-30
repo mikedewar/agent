@@ -1,0 +1,135 @@
+{
+  "rex": "rex 1.0.1",
+  "steps": [
+    {
+      "step": "1a",
+      "result": "PASS",
+      "detail": "split --ratio N gives the new pane N%: ratios 0.7/0.65/0.4"
+    },
+    {
+      "step": "1b",
+      "result": "PASS",
+      "detail": "same commands build the same layout twice"
+    },
+    {
+      "step": "2a",
+      "result": "PASS",
+      "detail": "rex resize is not implemented (expected in 1.0.x); use session.resize_pane"
+    },
+    {
+      "step": "2b",
+      "result": "PASS",
+      "detail": "session.resize_pane sets a border by ratio"
+    },
+    {
+      "step": "2c",
+      "result": "PASS",
+      "detail": "the two blocks pick the innermost matching split; they need not touch"
+    },
+    {
+      "step": "2d",
+      "result": "PASS",
+      "detail": "ratio 0 is rejected (no 'collapse to nothing')"
+    },
+    {
+      "step": "2e",
+      "result": "PASS",
+      "detail": "server stores extreme ratios (0.999); the app clamps when drawing"
+    },
+    {
+      "step": "2f",
+      "result": "MANUAL",
+      "detail": "app draws a pane no smaller than about 20 columns or 5 rows (measured with stty size)"
+    },
+    {
+      "step": "3a",
+      "result": "PASS",
+      "detail": "zoom --on sets tiled_zoomed_block_id and keeps the layout"
+    },
+    {
+      "step": "3b",
+      "result": "PASS",
+      "detail": "zoom --off restores the layout"
+    },
+    {
+      "step": "3c",
+      "result": "PASS",
+      "detail": "detach_block takes a pane out of the layout and keeps it running"
+    },
+    {
+      "step": "3d",
+      "result": "PASS",
+      "detail": "move_block puts it back at the saved ratio (the split gets a new ID)"
+    },
+    {
+      "step": "3e",
+      "result": "PASS",
+      "detail": "float_block + set_layer_state minimized hides a pane, still running"
+    },
+    {
+      "step": "3f",
+      "result": "PASS",
+      "detail": "the floated pane goes back into the tiled layout"
+    },
+    {
+      "step": "4a",
+      "result": "PASS",
+      "detail": "ctrl+alt+i is bound to a Lua function in init.lua"
+    },
+    {
+      "step": "4b",
+      "result": "PASS",
+      "detail": "pressing it in the sessions pane runs agent inspect sess-s4-selected"
+    },
+    {
+      "step": "4c",
+      "result": "PASS",
+      "detail": "rex do agent_inspect (palette and CLI path) works too"
+    },
+    {
+      "step": "4d",
+      "result": "PASS",
+      "detail": "a pane that reports no session fails with a message"
+    },
+    {
+      "step": "4e",
+      "result": "MANUAL",
+      "detail": "in Rex.app, the same binding fires from the keyboard (app keymap)"
+    },
+    {
+      "step": "5a",
+      "result": "MANUAL",
+      "detail": "Rex.app restart: sessions, layout and running programs live in the server and survive"
+    },
+    {
+      "step": "5b",
+      "result": "PASS",
+      "detail": "server restart restores IDs, ratios, labels, zoom and focus exactly"
+    },
+    {
+      "step": "5c",
+      "result": "PASS",
+      "detail": "init.lua resume rule brings all four agent panes back after a server restart"
+    },
+    {
+      "step": "5d",
+      "result": "PASS",
+      "detail": "a plain shell comes back as a fresh login shell"
+    },
+    {
+      "step": "6a",
+      "result": "PASS",
+      "detail": "view has every split's direction and ratio, and the labels"
+    },
+    {
+      "step": "6b",
+      "result": "PASS",
+      "detail": "view has zoom (tiled_zoomed_block_id) and floating layer state and bounds"
+    },
+    {
+      "step": "6c",
+      "result": "NOTE",
+      "detail": "view has no program, cwd or 'collapsed' flag: commands come from block process / labels, collapse from agent's own layout.json"
+    }
+  ]
+}
