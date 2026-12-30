@@ -1,0 +1,20 @@
+--- FAIL: TestPiSystem_StartsIsolatedInstance (0.00s)
+panic: pisystem: not implemented (see issue #58) [recovered, repanicked]
+
+goroutine 8 [running]:
+testing.tRunner.func1.2({0x407650, 0x208360})
+	/home/mikedewar/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-arm64/src/testing/testing.go:2123 +0x1a0
+testing.tRunner.func1()
+	/home/mikedewar/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-arm64/src/testing/testing.go:2126 +0x2c8
+panic({0x407650?, 0x208360?})
+	/home/mikedewar/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-arm64/src/runtime/panic.go:859 +0x120
+github.com/mikedewar/agent/internal/testkit/pisystem.Start(...)
+	/home/mikedewar/.openclaw/workspace/agent/internal/testkit/pisystem/stub.go:39
+github.com/mikedewar/agent/internal/testkit/pisystem_test.TestPiSystem_StartsIsolatedInstance(0x3697c1c38908?)
+	/home/mikedewar/.openclaw/workspace/agent/internal/testkit/pisystem/pisystem_test.go:38 +0x44
+testing.tRunner(0x3697c1c38908, 0x440ba0)
+	/home/mikedewar/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-arm64/src/testing/testing.go:2193 +0xc4
+created by testing.(*T).Run in goroutine 1
+	/home/mikedewar/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-arm64/src/testing/testing.go:2258 +0x3b8
+FAIL	github.com/mikedewar/agent/internal/testkit/pisystem	0.005s
+FAIL
