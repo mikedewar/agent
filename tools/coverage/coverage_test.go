@@ -302,6 +302,7 @@ func TestDefault_ExemptsCoverCmdWrappersAndNotLibraries(t *testing.T) {
 		"github.com/mikedewar/agent/tools/coverage/cmd/coverage",
 		"github.com/mikedewar/agent/tools/recordfixtures/cmd/recordfixtures",
 		"github.com/mikedewar/agent/tools/canary/cmd/canary",
+		"github.com/mikedewar/agent/tools/nightly/cmd/nightly",
 		"github.com/mikedewar/agent/internal/testkit/fakeclaude/cmd/fakeclaude",
 	}
 	for _, p := range exempt {
