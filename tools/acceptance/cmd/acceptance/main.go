@@ -23,7 +23,7 @@ func main() {
 	matrixPath := flag.String("matrix", "docs/acceptance-matrix.md", "path to the acceptance matrix")
 	resultsPath := flag.String("results", "", "path to `go test -json` output (L0/L1); empty = only check recorded levels")
 	recordedDir := flag.String("recorded", "tools/acceptance/testdata/recorded", "directory of recorded <level>-results.json files")
-	designDoc := flag.String("design-doc", "docs/go-agent-harness-design-v1.11.typ", "path to the design doc; disables extraction when empty")
+	designDoc := flag.String("design-doc", "docs/design-v1.12.typ", "path to the design doc; disables extraction when empty")
 	flag.Parse()
 
 	if err := run(*matrixPath, *resultsPath, *recordedDir, *designDoc); err != nil {

@@ -170,7 +170,7 @@ jobs:
           go run ./tools/acceptance/cmd/acceptance \
             -matrix docs/acceptance-matrix.md \
             -results /tmp/go-test.json \
-            -design-doc docs/go-agent-harness-design-v1.11.typ \
+            -design-doc docs/design-v1.12.typ \
             -recorded tools/acceptance/testdata/recorded
 
   build:
