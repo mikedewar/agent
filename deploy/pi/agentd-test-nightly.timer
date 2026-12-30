@@ -1,0 +1,14 @@
+[Unit]
+Description=Nightly trigger for the agentd test suite (L2 + L2-slow + chaos + perf)
+Documentation=https://github.com/mikedewar/agent/issues/58
+Requires=agentd-test-nightly.service
+
+[Timer]
+# 03:00 UK time nightly. RandomizedDelaySec keeps multiple Pis in the
+# same house from all bursting at the same minute.
+OnCalendar=*-*-* 03:00:00
+RandomizedDelaySec=30m
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

@@ -22,7 +22,8 @@
     "github.com/mikedewar/agent/tools/coverage": 86.39455782312925,
     "github.com/mikedewar/agent/tools/lint/clocklint": 100,
     "github.com/mikedewar/agent/tools/quarantinecheck": 81.57894736842105,
-    "github.com/mikedewar/agent/tools/testfirst": 89.58333333333333
+    "github.com/mikedewar/agent/tools/testfirst": 89.58333333333333,
+    "github.com/mikedewar/agent/tools/nightly": 91.08910891089108
   },
-  "total": 70.97390197326544
+  "total": 70.82
 }

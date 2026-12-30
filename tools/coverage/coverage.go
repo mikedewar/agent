@@ -78,6 +78,7 @@ func Default() Thresholds {
 			"/tools/coverage/cmd/",
 			"/tools/recordfixtures/cmd/",
 			"/tools/canary/cmd/",
+			"/tools/nightly/cmd/",
 			"/tools/acceptance",
 			"/internal/testkit/fakeclaude/cmd/",
 		},

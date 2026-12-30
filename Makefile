@@ -71,15 +71,31 @@ acceptance: ## Verify every acceptance-matrix row has a passing test (placeholde
 	@echo "acceptance: placeholder until docs/acceptance-matrix.md lands via #59"
 
 # -- Pi-only targets (L2/L3). Driven by the Pi runner, not GitHub CI.
-.PHONY: test-pi
-test-pi: ## L2 integration suite against the dev instance (Pi-only; wiring lands with #58).
-	@echo "test-pi: Pi system tests wired by issue #58"
-	@exit 1
 
+# Pi system tests opt in with the `pisystem` build tag — see
+# plan/testing-strategy.md § Pi-side runs. The Pi test suite is NOT run
+# against -race (the Pi 5's Go race-detector VMA range is too small for
+# the embedded nats-server); TEST_PI_FLAGS carries the rest.
+# `-short` skips the L2-slow / 2h-hold tests; those run under
+# `make test-nightly` on the systemd timer.
+TEST_PI_FLAGS ?= -count=1 -timeout=10m -short
+
+.PHONY: test-pi
+test-pi: ## L2 Pi system tests (requires a Pi-class linux host with /tmp writable).
+	@echo "test-pi: running L2 suite under -tags=pisystem"
+	go test -tags=pisystem $(TEST_PI_FLAGS) ./...
+
+# Nightly layers L2-slow and chaos on top of test-pi. The driver lives
+# in tools/nightly/cmd/nightly — it runs each suite, formats a Markdown
+# report, and on failure opens or updates a single `regression`
+# GitHub issue. The systemd timer in deploy/pi/agentd-test-nightly.timer
+# invokes this target on the Pi.
 .PHONY: test-nightly
-test-nightly: ## L2-slow + chaos + extended fuzz (Pi systemd timer; wired by #58).
-	@echo "test-nightly: wired by issue #58"
-	@exit 1
+test-nightly: ## L2-slow + chaos + extended fuzz; writes a Markdown report and opens a regression issue on failure.
+	go run ./tools/nightly/cmd/nightly \
+	  -report-dir $${AGENTD_REPORT_DIR:-$$PWD/.pr-evidence/nightly} \
+	  -budgets docs/performance-budgets.md \
+	  $${AGENTD_NIGHTLY_FLAGS:-}
 
 .PHONY: test-realclaude
 test-realclaude: ## L3 canary against the real Claude CLI.

@@ -1,0 +1,20 @@
+--- FAIL: TestBudgets_ExceededFailsReport (0.00s)
+panic: nightly: not implemented (see issue #58) [recovered, repanicked]
+
+goroutine 7 [running]:
+testing.tRunner.func1.2({0x2a6f98, 0x15f720})
+	/home/mikedewar/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-arm64/src/testing/testing.go:2123 +0x1a0
+testing.tRunner.func1()
+	/home/mikedewar/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-arm64/src/testing/testing.go:2126 +0x2c8
+panic({0x2a6f98?, 0x15f720?})
+	/home/mikedewar/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-arm64/src/runtime/panic.go:859 +0x120
+github.com/mikedewar/agent/tools/nightly.Report.OK(...)
+	/home/mikedewar/.openclaw/workspace/agent/tools/nightly/stub.go:57
+github.com/mikedewar/agent/tools/nightly_test.TestBudgets_ExceededFailsReport(0x2ed2a8824248)
+	/home/mikedewar/.openclaw/workspace/agent/tools/nightly/budgets_test.go:48 +0x1bc
+testing.tRunner(0x2ed2a8824248, 0x2c78d0)
+	/home/mikedewar/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-arm64/src/testing/testing.go:2193 +0xc4
+created by testing.(*T).Run in goroutine 1
+	/home/mikedewar/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-arm64/src/testing/testing.go:2258 +0x3b8
+FAIL	github.com/mikedewar/agent/tools/nightly	0.004s
+FAIL
