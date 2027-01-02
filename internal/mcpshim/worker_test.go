@@ -271,7 +271,7 @@ func TestJournal_ValidationFailsBeforeAuthz(t *testing.T) {
 				return nil, nil
 			},
 		}),
-		Policy: &recordingPolicy{},
+		Policy:  &recordingPolicy{},
 		Journal: j,
 	})
 	rpc := dialShimToWorker(t, sock, "exec-bad")

@@ -137,6 +137,7 @@ func (w *Worker) ServeConn(ctx context.Context, c net.Conn) error {
 	defer c.Close()
 
 	callCtx, cancelCalls := context.WithCancel(ctx)
+	defer cancelCalls()
 
 	writeRaw := func(r workerReply) error {
 		b, err := json.Marshal(r)
