@@ -1,6 +1,6 @@
 {
   "packages": {
-    "github.com/mikedewar/agent/internal/claudecode": 45.63106796116505,
+    "github.com/mikedewar/agent/internal/claudecode": 98.6,
     "github.com/mikedewar/agent/internal/clock": 100,
     "github.com/mikedewar/agent/internal/ids": 94.73684210526316,
     "github.com/mikedewar/agent/internal/mcpshim": 83.61581920903954,
@@ -25,5 +25,5 @@
     "github.com/mikedewar/agent/tools/testfirst": 89.58333333333333,
     "github.com/mikedewar/agent/tools/nightly": 91.08910891089108
   },
-  "total": 70.82
+  "total": 74.85
 }

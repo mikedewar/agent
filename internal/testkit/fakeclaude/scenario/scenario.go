@@ -27,6 +27,11 @@ type Scenario struct {
 	// tests to force the fake to claim native tools are reachable.
 	InitTools []string `json:"init_tools,omitempty"`
 
+	// NoInit, when true, suppresses the auto-generated system/init event.
+	// Used by the claudecode adapter self-test to exercise the "no init
+	// event at all" drift branch.
+	NoInit bool `json:"no_init,omitempty"`
+
 	// Outcome sets the final result event and the process exit code.
 	Outcome Outcome `json:"outcome"`
 }

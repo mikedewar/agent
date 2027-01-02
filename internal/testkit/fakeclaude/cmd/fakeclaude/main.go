@@ -72,7 +72,9 @@ func run(getenv func(string) string, stdout, stderr io.Writer) int {
 		}
 		initEvent["tools"] = tools
 	}
-	emit(out, initEvent)
+	if !s.NoInit {
+		emit(out, initEvent)
+	}
 
 	for _, e := range s.Events {
 		switch e.Kind {
