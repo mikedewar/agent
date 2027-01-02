@@ -22,6 +22,16 @@ type Scenario struct {
 	// result event with the appropriate exit status.
 	Events []Event `json:"events"`
 
+	// InitTools, when non-empty, replaces the empty `tools` array in the
+	// synthetic system/init event. Used by claudecode adapter self-test
+	// tests to force the fake to claim native tools are reachable.
+	InitTools []string `json:"init_tools,omitempty"`
+
+	// NoInit, when true, suppresses the auto-generated system/init event.
+	// Used by the claudecode adapter self-test to exercise the "no init
+	// event at all" drift branch.
+	NoInit bool `json:"no_init,omitempty"`
+
 	// Outcome sets the final result event and the process exit code.
 	Outcome Outcome `json:"outcome"`
 }

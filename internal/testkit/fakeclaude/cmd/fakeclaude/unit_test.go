@@ -192,7 +192,7 @@ func TestRun_OKAssistantText(t *testing.T) {
 	s := out.String()
 	for _, want := range []string{
 		`"subtype":"init"`,
-		`"cli_version":"fake-1.0"`,
+		`"claude_code_version":"fake-1.0"`,
 		`"model":"claude-fake"`,
 		`"cwd":"/tmp"`,
 		`"text":"hello there"`,

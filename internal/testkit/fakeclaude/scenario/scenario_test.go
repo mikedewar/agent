@@ -67,3 +67,54 @@ func TestFakeClaude_RejectsMalformedScenario(t *testing.T) {
 		})
 	}
 }
+
+// TestScenario_InitToolsAndNoInitRoundTrip checks the two optional fields
+// used by the claudecode adapter self-test — both must survive a JSON
+// round-trip and pass Validate when the rest of the scenario is valid.
+func TestScenario_InitToolsAndNoInitRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	raw := `{
+		"session_id": "s1",
+		"outcome": {"kind": "ok"},
+		"events": [{"kind": "assistant_text", "text": "hi"}],
+		"init_tools": ["Bash", "Read"],
+		"no_init": true
+	}`
+
+	var s scenario.Scenario
+	if err := json.Unmarshal([]byte(raw), &s); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if len(s.InitTools) != 2 || s.InitTools[0] != "Bash" || s.InitTools[1] != "Read" {
+		t.Errorf("InitTools = %v, want [Bash Read]", s.InitTools)
+	}
+	if !s.NoInit {
+		t.Error("NoInit = false, want true")
+	}
+	if err := s.Validate(); err != nil {
+		t.Errorf("Validate: %v", err)
+	}
+
+	// Marshal back and re-parse: both fields must still survive.
+	buf, err := json.Marshal(s)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	var round scenario.Scenario
+	if err := json.Unmarshal(buf, &round); err != nil {
+		t.Fatalf("round-trip unmarshal: %v", err)
+	}
+	if !round.NoInit || len(round.InitTools) != 2 {
+		t.Errorf("round-trip dropped fields: NoInit=%v InitTools=%v", round.NoInit, round.InitTools)
+	}
+
+	// Default: both absent means the zero values (backwards compatible).
+	var bare scenario.Scenario
+	if err := json.Unmarshal([]byte(`{"session_id":"s","outcome":{"kind":"ok"}}`), &bare); err != nil {
+		t.Fatalf("bare unmarshal: %v", err)
+	}
+	if bare.NoInit || len(bare.InitTools) != 0 {
+		t.Errorf("bare scenario: NoInit=%v InitTools=%v, want false/empty", bare.NoInit, bare.InitTools)
+	}
+}
