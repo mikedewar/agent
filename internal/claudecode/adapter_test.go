@@ -154,7 +154,8 @@ func TestArgs_NoMCPConfig_DisablesNativeToolsExplicitly(t *testing.T) {
 // CLI is constructed, not inherited: CLAUDE_CONFIG_DIR is present, no
 // ANTHROPIC_API_KEY, and no host variable that isn't allow-listed.
 func TestEnv_ConstructedExplicitly(t *testing.T) {
-	t.Parallel()
+	// No t.Parallel: we use t.Setenv to seed the host environment and
+	// assert the allow-list filter drops the forbidden keys.
 
 	t.Setenv("ANTHROPIC_API_KEY", "should-not-leak")
 	t.Setenv("AWS_ACCESS_KEY_ID", "should-not-leak")

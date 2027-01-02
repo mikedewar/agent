@@ -57,14 +57,22 @@ func run(getenv func(string) string, stdout, stderr io.Writer) int {
 	out := bufio.NewWriter(stdout)
 	defer out.Flush()
 
-	emit(out, map[string]any{
-		"type":        "system",
-		"subtype":     "init",
-		"session_id":  s.SessionID,
-		"model":       firstNonEmpty(s.Model, "claude-fake"),
-		"cwd":         getenv("PWD"),
-		"cli_version": firstNonEmpty(s.CLIVersion, "fake"),
-	})
+	initEvent := map[string]any{
+		"type":                "system",
+		"subtype":             "init",
+		"session_id":          s.SessionID,
+		"model":               firstNonEmpty(s.Model, "claude-fake"),
+		"cwd":                 getenv("PWD"),
+		"claude_code_version": firstNonEmpty(s.CLIVersion, "fake"),
+	}
+	if len(s.InitTools) > 0 {
+		tools := make([]any, 0, len(s.InitTools))
+		for _, t := range s.InitTools {
+			tools = append(tools, t)
+		}
+		initEvent["tools"] = tools
+	}
+	emit(out, initEvent)
 
 	for _, e := range s.Events {
 		switch e.Kind {
