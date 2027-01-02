@@ -187,8 +187,20 @@ func TestJournal_RecordsRequestAuthzStartCompletion(t *testing.T) {
 	if _, err := rpc.CallTool("noop", map[string]any{}); err != nil {
 		t.Fatalf("CallTool: %v", err)
 	}
-	phases := j.phases()
+	// CallTool returns once the reply hits the socket, but the
+	// dispatcher journals "completion" AFTER writeRaw — a tight race
+	// with this goroutine's read. Poll for the completion event with
+	// a bounded budget (same sync pattern as TestCancel_LateResultDiscarded).
 	want := []string{"request", "authz", "start", "completion"}
+	deadline := time.Now().Add(3 * time.Second)
+	var phases []string
+	for time.Now().Before(deadline) {
+		phases = j.phases()
+		if len(phases) >= len(want) && phases[len(want)-1] == "completion" {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 	if len(phases) != len(want) {
 		t.Fatalf("phases = %v, want %v", phases, want)
 	}
