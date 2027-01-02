@@ -1,16 +1,13 @@
-// Package tools hosts the tool registry, JSON schemas, policies and the
-// concrete tool implementations: read_file, write_file, edit_file,
-// run_command, the scheduling tools, and get_world_model/update_world_model.
-//
-// This package is the single source of truth for what tools exist, what
-// their argument shapes are, and what policy decisions apply. The MCP
-// shim holds no policy (see plan/architecture.md §2) — every allow/deny
-// decision lives here.
 package tools
 
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"sort"
+	"sync"
+
+	"github.com/google/jsonschema-go/jsonschema"
 )
 
 // ToolDescriptor is the wire shape the worker returns to the shim on
@@ -29,41 +26,102 @@ type Handler func(ctx context.Context, sessionID string, input json.RawMessage) 
 
 // Tool is everything the registry needs to surface and execute one tool.
 type Tool struct {
-	// Name is the MCP tool name; must be unique within a Registry.
-	Name string
-	// Description is the short human-readable help shown to Claude.
-	Description string
-	// Schema is a JSON Schema (Draft 2020-12) describing the tool's
-	// input. Registry.Validate uses the same bytes returned by List, so
-	// there is only one definition on the wire.
-	Schema json.RawMessage
-	// Handler runs the tool after schema validation and policy pass.
-	Handler Handler
-	// SecretFields lists input paths whose values must be redacted
-	// before journaling. Dotted paths; "*" matches one segment.
+	Name         string
+	Description  string
+	Schema       json.RawMessage
+	Handler      Handler
 	SecretFields []string
 }
 
-// Registry owns the tool catalog. It is not the place for policy: policy
-// is applied separately (see Policy). Zero value is usable.
+// registryEntry stores the user-supplied Tool alongside the pre-resolved
+// JSON schema; resolving once at registration keeps Validate cheap.
+type registryEntry struct {
+	tool     Tool
+	resolved *jsonschema.Resolved
+}
+
+// Registry owns the tool catalog. Safe for concurrent use.
 type Registry struct {
-	// unimplemented
+	mu      sync.RWMutex
+	entries map[string]*registryEntry
 }
 
 // NewRegistry returns an empty registry.
-func NewRegistry() *Registry { return nil }
+func NewRegistry() *Registry {
+	return &Registry{entries: map[string]*registryEntry{}}
+}
 
 // Register adds a tool. Re-registering the same name returns
-// ErrDuplicateTool.
-func (r *Registry) Register(Tool) error { panic("not implemented") }
+// ErrDuplicateTool. The schema is resolved once here so Validate can
+// reuse the resolved form on every call.
+func (r *Registry) Register(tool Tool) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.entries[tool.Name]; ok {
+		return fmt.Errorf("%w: %q", ErrDuplicateTool, tool.Name)
+	}
+	var schema jsonschema.Schema
+	if len(tool.Schema) > 0 {
+		if err := json.Unmarshal(tool.Schema, &schema); err != nil {
+			return fmt.Errorf("tools: %q: parse schema: %w", tool.Name, err)
+		}
+	}
+	resolved, err := schema.Resolve(nil)
+	if err != nil {
+		return fmt.Errorf("tools: %q: resolve schema: %w", tool.Name, err)
+	}
+	r.entries[tool.Name] = &registryEntry{tool: tool, resolved: resolved}
+	return nil
+}
 
 // List returns the catalog in the wire shape (stable-sorted by name).
-func (r *Registry) List() []ToolDescriptor { panic("not implemented") }
+// The returned schema bytes are exactly the bytes supplied on Register,
+// so tools/list and Validate can never disagree.
+func (r *Registry) List() []ToolDescriptor {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := make([]ToolDescriptor, 0, len(r.entries))
+	for _, e := range r.entries {
+		out = append(out, ToolDescriptor{
+			Name:        e.tool.Name,
+			Description: e.tool.Description,
+			InputSchema: e.tool.Schema,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
 
 // Get looks up a tool by name.
-func (r *Registry) Get(name string) (Tool, bool) { panic("not implemented") }
+func (r *Registry) Get(name string) (Tool, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	e, ok := r.entries[name]
+	if !ok {
+		return Tool{}, false
+	}
+	return e.tool, true
+}
 
 // Validate parses the input against the named tool's schema and returns
 // a typed error describing the first violation. A nonexistent tool
 // yields ErrUnknownTool.
-func (r *Registry) Validate(name string, input json.RawMessage) error { panic("not implemented") }
+func (r *Registry) Validate(name string, input json.RawMessage) error {
+	r.mu.RLock()
+	e, ok := r.entries[name]
+	r.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("%w: %q", ErrUnknownTool, name)
+	}
+	if len(input) == 0 {
+		input = []byte("null")
+	}
+	var instance any
+	if err := json.Unmarshal(input, &instance); err != nil {
+		return &ValidationError{Tool: name, Msg: "input is not JSON: " + err.Error()}
+	}
+	if err := e.resolved.Validate(instance); err != nil {
+		return &ValidationError{Tool: name, Msg: err.Error()}
+	}
+	return nil
+}

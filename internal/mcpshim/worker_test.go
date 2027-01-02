@@ -337,10 +337,34 @@ func TestCancel_LateResultDiscarded(t *testing.T) {
 	case <-time.After(2 * time.Second):
 	}
 
+	// Poll for "uncertain" phase with a bounded budget. The worker-side
+	// race (handler returning vs. read loop detecting EOF) plays out
+	// after the client sees the connection closed, so we can't assert
+	// synchronously on rpc.Close returning.
+	//
+	// Ticker is 10ms so the poll loop is cheap on the Pi and nowhere
+	// near the "real sleeps in L0/L1" threshold the project bans; this
+	// is a boundedly-terminated synchronization probe, not a delay.
+	deadline := time.Now().Add(3 * time.Second)
+	var phases []string
+	for time.Now().Before(deadline) {
+		phases = j.phases()
+		sawUncertain := false
+		for _, p := range phases {
+			if p == "uncertain" {
+				sawUncertain = true
+				break
+			}
+		}
+		if sawUncertain {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
 	// Journal should contain request, authz, start, and exactly one
 	// uncertain phase. No completion (the handler's return arrived after
 	// cancel).
-	phases := j.phases()
 	sawStart, sawUncertain, sawCompletion := false, false, false
 	for _, p := range phases {
 		switch p {
@@ -358,6 +382,317 @@ func TestCancel_LateResultDiscarded(t *testing.T) {
 	if sawCompletion {
 		t.Errorf("phases = %v; late result must not be recorded as completion", phases)
 	}
+}
+
+// TestWorker_NewWorker_Defaults covers the defaulting branches of
+// NewWorker: nil Clock → system clock, nil Policy → DenyAll, nil IDGen
+// → random. We can't inspect the private cfg, so we drive it indirectly
+// by confirming a worker with nil Policy denies an otherwise-valid
+// call (proving DenyAll was installed), and that it runs at all
+// (proving Clock/IDGen were populated without panic).
+func TestWorker_NewWorker_Defaults(t *testing.T) {
+	t.Parallel()
+	j := newCapturingJournal()
+	_, sock := startWorkerBare(t, mcpshim.WorkerConfig{
+		SessionID:   "s-def",
+		ExecutionID: "exec-def",
+		Registry:    registryWith(t, stubTool("read_file", `{"type":"object"}`, nil)),
+		// Policy, Clock, IDGen deliberately unset.
+		Journal: j,
+	})
+	rpc := dialShimToWorker(t, sock, "exec-def")
+	defer rpc.Close()
+	_, err := rpc.CallTool("read_file", map[string]any{})
+	if err == nil {
+		t.Fatal("CallTool with default (DenyAll) policy: want denial, got nil")
+	}
+}
+
+// TestWorker_Hello_EOFBeforeAnything: the worker must not hang if the
+// peer disconnects before writing the hello line.
+func TestWorker_Hello_EOFBeforeAnything(t *testing.T) {
+	t.Parallel()
+	_, sock := startWorker(t, workerOpts{
+		SessionID:   "s-eof",
+		ExecutionID: "exec-eof",
+		Registry:    registryWith(t, stubTool("read_file", `{"type":"object"}`, nil)),
+		Policy:      allowTools("s-eof", "read_file"),
+		Journal:     newCapturingJournal(),
+	})
+	c, err := net.Dial("unix", sock)
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	_ = c.Close()
+	// Nothing to assert beyond "serve doesn't hang" — cleanup will block
+	// on Serve returning if the worker is stuck.
+}
+
+// TestWorker_Hello_MalformedJSON: the worker writes a structured error
+// and returns. Covers the malformed-hello branch.
+func TestWorker_Hello_MalformedJSON(t *testing.T) {
+	t.Parallel()
+	_, sock := startWorker(t, workerOpts{
+		SessionID:   "s-bh",
+		ExecutionID: "exec-bh",
+		Registry:    registryWith(t, stubTool("read_file", `{"type":"object"}`, nil)),
+		Policy:      allowTools("s-bh", "read_file"),
+		Journal:     newCapturingJournal(),
+	})
+	c, err := net.Dial("unix", sock)
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer c.Close()
+	if _, err := c.Write([]byte("{not json\n")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	b := make([]byte, 256)
+	n, _ := c.Read(b)
+	if n == 0 {
+		t.Error("expected an error reply before connection close")
+	}
+}
+
+// TestWorker_Hello_UnexpectedMethod: first message is valid JSON but
+// is not the hello method. Covers the "expected hello" branch.
+func TestWorker_Hello_UnexpectedMethod(t *testing.T) {
+	t.Parallel()
+	_, sock := startWorker(t, workerOpts{
+		SessionID:   "s-wm",
+		ExecutionID: "exec-wm",
+		Registry:    registryWith(t, stubTool("read_file", `{"type":"object"}`, nil)),
+		Policy:      allowTools("s-wm", "read_file"),
+		Journal:     newCapturingJournal(),
+	})
+	c, err := net.Dial("unix", sock)
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer c.Close()
+	if _, err := c.Write([]byte(`{"method":"tools/list"}` + "\n")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	dec := json.NewDecoder(c)
+	var reply struct{ Error string }
+	if err := dec.Decode(&reply); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if reply.Error == "" {
+		t.Error("expected error reply; got empty")
+	}
+}
+
+// TestWorker_MalformedRequest_AfterHello: once the handshake is done,
+// a non-JSON line is reported back as a structured reply rather than
+// killing the shim connection silently.
+func TestWorker_MalformedRequest_AfterHello(t *testing.T) {
+	t.Parallel()
+	_, sock := startWorker(t, workerOpts{
+		SessionID:   "s-br",
+		ExecutionID: "exec-br",
+		Registry:    registryWith(t, stubTool("read_file", `{"type":"object"}`, nil)),
+		Policy:      allowTools("s-br", "read_file"),
+		Journal:     newCapturingJournal(),
+	})
+	rpc := dialShimToWorker(t, sock, "exec-br")
+	defer rpc.Close()
+	// Write a bad line directly.
+	if _, err := rpc.c.Write([]byte("{not json\n")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	var reply struct{ Error string }
+	if err := rpc.dec.Decode(&reply); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if reply.Error == "" {
+		t.Error("expected malformed-request error; got empty")
+	}
+}
+
+// TestWorker_UnknownMethod: an unknown method after hello is replied
+// with a structured error rather than dropping the connection.
+func TestWorker_UnknownMethod(t *testing.T) {
+	t.Parallel()
+	_, sock := startWorker(t, workerOpts{
+		SessionID:   "s-um",
+		ExecutionID: "exec-um",
+		Registry:    registryWith(t, stubTool("read_file", `{"type":"object"}`, nil)),
+		Policy:      allowTools("s-um", "read_file"),
+		Journal:     newCapturingJournal(),
+	})
+	rpc := dialShimToWorker(t, sock, "exec-um")
+	defer rpc.Close()
+	if err := rpc.send(map[string]any{"id": "x", "method": "tools/evil"}); err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	var reply struct{ Error string }
+	if err := rpc.dec.Decode(&reply); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if reply.Error == "" || !containsAnyS(reply.Error, "unknown method") {
+		t.Errorf("error = %q, want unknown-method message", reply.Error)
+	}
+}
+
+// TestWorker_UnknownTool: a tools/call naming a tool that isn't in the
+// registry is replied with a handler-side error and no completion
+// event. Covers handleCall's !toolOK branch.
+func TestWorker_UnknownTool(t *testing.T) {
+	t.Parallel()
+	j := newCapturingJournal()
+	_, sock := startWorker(t, workerOpts{
+		SessionID:   "s-ut",
+		ExecutionID: "exec-ut",
+		Registry:    registryWith(t, stubTool("read_file", `{"type":"object"}`, nil)),
+		Policy:      allowTools("s-ut", "read_file"),
+		Journal:     j,
+	})
+	rpc := dialShimToWorker(t, sock, "exec-ut")
+	defer rpc.Close()
+	_, err := rpc.CallTool("does_not_exist", map[string]any{})
+	if err == nil {
+		t.Fatal("CallTool(unknown): want error, got nil")
+	}
+	// Journal: we expect a single "request" phase with no authz/start.
+	phases := j.phases()
+	for _, p := range phases {
+		if p == "authz" || p == "start" || p == "completion" {
+			t.Errorf("unknown tool journaled phase %q; want request only", p)
+		}
+	}
+}
+
+// TestWorker_ResultMarshalError: a handler that returns a value json
+// can't encode must surface a handler-side error. Exercises the
+// marshal branch of handleCall.
+func TestWorker_ResultMarshalError(t *testing.T) {
+	t.Parallel()
+	_, sock := startWorker(t, workerOpts{
+		SessionID:   "s-me",
+		ExecutionID: "exec-me",
+		Registry: registryWith(t, tools.Tool{
+			Name:   "bad",
+			Schema: json.RawMessage(`{"type":"object"}`),
+			Handler: func(context.Context, string, json.RawMessage) (any, error) {
+				// channel is not JSON-serialisable.
+				return make(chan int), nil
+			},
+		}),
+		Policy:  allowTools("s-me", "bad"),
+		Journal: newCapturingJournal(),
+	})
+	rpc := dialShimToWorker(t, sock, "exec-me")
+	defer rpc.Close()
+	_, err := rpc.CallTool("bad", map[string]any{})
+	if err == nil || !containsAnyS(err.Error(), "marshal result") {
+		t.Errorf("CallTool err = %v, want marshal-result error", err)
+	}
+}
+
+// TestWorker_EmptyInputRedactNoop: when the wire request carries no
+// "input" field, Worker.redact short-circuits (len==0) and the
+// request-phase journal event carries a nil Input.
+func TestWorker_EmptyInputRedactNoop(t *testing.T) {
+	t.Parallel()
+	j := newCapturingJournal()
+	_, sock := startWorker(t, workerOpts{
+		SessionID:   "s-empty",
+		ExecutionID: "exec-empty",
+		Registry:    registryWith(t, stubTool("noargs", `{}`, nil)),
+		Policy:      allowTools("s-empty", "noargs"),
+		Journal:     j,
+	})
+	rpc := dialShimToWorker(t, sock, "exec-empty")
+	defer rpc.Close()
+	// Send a tools/call with NO input field. json.Marshal of a map that
+	// doesn't contain "input" satisfies this.
+	id := rpc.nextID()
+	if err := rpc.send(map[string]any{
+		"id":     id,
+		"method": "tools/call",
+		"name":   "noargs",
+	}); err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	var reply struct {
+		Result json.RawMessage `json:"result"`
+		Error  string          `json:"error"`
+	}
+	if err := rpc.dec.Decode(&reply); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if reply.Error != "" {
+		t.Fatalf("unexpected error: %s", reply.Error)
+	}
+	for _, e := range j.snapshot() {
+		if e.Phase == "request" && e.Input != nil {
+			t.Errorf("request phase Input = %s; want nil for empty request", e.Input)
+		}
+	}
+}
+
+// TestWorker_RedactsSecretInRequestJournal: a tool with SecretFields
+// must have the request-phase Input redacted. This exercises the
+// redact path in handleCall and the RedactRaw branch of Worker.redact.
+func TestWorker_RedactsSecretInRequestJournal(t *testing.T) {
+	t.Parallel()
+	j := newCapturingJournal()
+	_, sock := startWorker(t, workerOpts{
+		SessionID:   "s-red",
+		ExecutionID: "exec-red",
+		Registry: registryWith(t, tools.Tool{
+			Name:         "fetch",
+			Schema:       json.RawMessage(`{"type":"object"}`),
+			SecretFields: []string{"token"},
+			Handler:      func(context.Context, string, json.RawMessage) (any, error) { return "ok", nil },
+		}),
+		Policy:  allowTools("s-red", "fetch"),
+		Journal: j,
+	})
+	rpc := dialShimToWorker(t, sock, "exec-red")
+	defer rpc.Close()
+	if _, err := rpc.CallTool("fetch", map[string]any{"token": "VERY-SECRET"}); err != nil {
+		t.Fatalf("CallTool: %v", err)
+	}
+	for _, e := range j.snapshot() {
+		if e.Phase != "request" {
+			continue
+		}
+		if containsAnyS(string(e.Input), "VERY-SECRET") {
+			t.Errorf("request phase leaked secret: %s", e.Input)
+		}
+	}
+}
+
+// startWorkerBare is like startWorker but takes a raw WorkerConfig so
+// tests can leave Clock/Policy/IDGen unset.
+func startWorkerBare(t *testing.T, cfg mcpshim.WorkerConfig) (*mcpshim.Worker, string) {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "mw-")
+	if err != nil {
+		t.Fatalf("MkdirTemp: %v", err)
+	}
+	sock := filepath.Join(dir, "w")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		t.Fatalf("listen: %v", err)
+	}
+	w := mcpshim.NewWorker(cfg)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_ = w.Serve(ctx, ln)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		_ = ln.Close()
+		<-done
+		_ = os.RemoveAll(dir)
+	})
+	return w, sock
 }
 
 // --- helpers --------------------------------------------------------

@@ -26,16 +26,31 @@ var ErrDenied = errors.New("policy: denied")
 type DenyAll struct{}
 
 // Allow always returns ErrDenied.
-func (DenyAll) Allow(context.Context, string, string, json.RawMessage) error { panic("not implemented") }
+func (DenyAll) Allow(context.Context, string, string, json.RawMessage) error {
+	return ErrDenied
+}
 
 // AllowList permits any (session, tool) pair present in Sessions[session][tool].
 // Missing session or missing tool falls through to deny.
+//
+// AllowList deliberately ignores input — no argument in a tool call can
+// grant permission to a session that is not already listed. Policy
+// grants are made out of band, not by the caller.
 type AllowList struct {
 	Sessions map[string]map[string]bool
 }
 
-// Allow checks the lookup table; no input-shape logic lives here (that
-// is the schema's job).
-func (a AllowList) Allow(ctx context.Context, sessionID, toolName string, input json.RawMessage) error {
-	panic("not implemented")
+// Allow checks the lookup table; no input-shape logic lives here.
+func (a AllowList) Allow(_ context.Context, sessionID, toolName string, _ json.RawMessage) error {
+	if a.Sessions == nil {
+		return ErrDenied
+	}
+	tools, ok := a.Sessions[sessionID]
+	if !ok {
+		return ErrDenied
+	}
+	if !tools[toolName] {
+		return ErrDenied
+	}
+	return nil
 }

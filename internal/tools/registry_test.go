@@ -144,6 +144,51 @@ func TestRegistry_Get(t *testing.T) {
 	}
 }
 
+// TestRegistry_Register_MalformedSchema: a non-JSON schema surfaces the
+// parse error on Register, not on the first Validate call that happens
+// in production.
+func TestRegistry_Register_MalformedSchema(t *testing.T) {
+	t.Parallel()
+	r := tools.NewRegistry()
+	err := r.Register(tools.Tool{
+		Name:   "bad",
+		Schema: json.RawMessage(`{not json`),
+	})
+	if err == nil {
+		t.Fatal("Register(bad schema) = nil err; want parse error")
+	}
+	if !strings.Contains(err.Error(), "parse schema") {
+		t.Errorf("error = %q; want mention of parse schema", err.Error())
+	}
+}
+
+// TestRegistry_Validate_NilInput: an empty/nil input raw-message is
+// treated as the JSON literal `null` so schemas that accept null (or
+// reject it) still run the validator.
+func TestRegistry_Validate_NilInput(t *testing.T) {
+	t.Parallel()
+	r := registryWithSchema(t, `{"type":"object"}`)
+	// null is not a JSON object — validator should reject.
+	if err := r.Validate("read_file", nil); err == nil {
+		t.Error("Validate(nil): want error for null vs. object, got nil")
+	}
+}
+
+// TestRegistry_Validate_MalformedJSON wraps the decode failure in a
+// typed ValidationError so callers don't have to sniff error text.
+func TestRegistry_Validate_MalformedJSON(t *testing.T) {
+	t.Parallel()
+	r := registryWithSchema(t, `{"type":"object"}`)
+	err := r.Validate("read_file", json.RawMessage(`{not json`))
+	if err == nil {
+		t.Fatal("Validate(bad JSON) = nil err; want error")
+	}
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		t.Errorf("err type = %T, want *tools.ValidationError", err)
+	}
+}
+
 // --- helpers --------------------------------------------------------
 
 func registryWithSchema(t *testing.T, schema string) *tools.Registry {

@@ -57,3 +57,16 @@ func TestPolicy_SessionCannotWidenOwnPermissions(t *testing.T) {
 		t.Errorf("Allow(s2 with sneaky input) = %v, want ErrDenied", err)
 	}
 }
+
+// TestPolicy_AllowList_NilMap: the zero-value AllowList (no Sessions
+// map) denies everything. This is the deny-by-default branch that
+// guards against a policy being wired into the worker before the
+// operator populates it.
+func TestPolicy_AllowList_NilMap(t *testing.T) {
+	t.Parallel()
+	var p tools.AllowList
+	err := p.Allow(context.Background(), "s1", "read_file", nil)
+	if !errors.Is(err, tools.ErrDenied) {
+		t.Errorf("Allow on zero-value AllowList = %v, want ErrDenied", err)
+	}
+}
